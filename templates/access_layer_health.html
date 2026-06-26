@@ -5,19 +5,106 @@
     <div>
       <div class="eyebrow">Access Layer Health</div>
       <div class="status-title">AP speed validation, interface diagnostics, and AP-side troubleshooting.</div>
-      <p>XLSX reporting will include all findings. Interactive diagnostics will focus only on AP-suspected issues.</p>
+      <p>XLSX reports all findings. Interactive actions focus only on AP-suspected issues.</p>
+    </div>
+    <div class="status-metric">
+      <div class="status-number">{{ summary.total_aps }}</div>
+      <div class="status-label">APs Checked</div>
+    </div>
+    <div class="status-refresh">
+      <div class="small">Last Refresh</div>
+      <strong>{{ last_refresh or "Never" }}</strong>
     </div>
   </div>
 
-  <div class="box">
-    <h3>v1.1 Module Scaffold</h3>
-    <p>This module will adapt the existing AP speed/CDP/TDR audit workflow into CCOC.</p>
-    <ul>
-      <li>Report all AP speed findings in XLSX.</li>
-      <li>Focus UI actions on suspected AP-side speed issues.</li>
-      <li>Run interface error checks and TDR only for AP-suspected issues.</li>
-      <li>Report suspected cabling, port bottleneck, and unknown cases without default action buttons.</li>
-    </ul>
+  <div class="toolbar">
+    <form method="post" action="{{ url_for('refresh_access_layer_health') }}">
+      <button type="submit">Refresh Access Layer Health</button>
+    </form>
+    <a class="button secondary" href="{{ url_for('export_access_layer_health') }}">Export XLSX</a>
+    <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
+    <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
   </div>
+
+  {% if last_export %}
+  <div class="box">Last XLSX export: <span class="mono">{{ last_export }}</span></div>
+  {% endif %}
+
+  <div class="module-grid">
+    <div class="module-card"><div class="module-title">{{ summary.passed }}</div><div class="module-desc">Passed</div></div>
+    <div class="module-card"><div class="module-title">{{ summary.ap_suspected }}</div><div class="module-desc">AP Suspected</div></div>
+    <div class="module-card"><div class="module-title">{{ summary.below_1g }}</div><div class="module-desc">Below 1G</div></div>
+    <div class="module-card"><div class="module-title">{{ summary.cable_path }}</div><div class="module-desc">Cable/Path</div></div>
+    <div class="module-card"><div class="module-title">{{ summary.port_bottleneck }}</div><div class="module-desc">Port Bottleneck</div></div>
+    <div class="module-card"><div class="module-title">{{ summary.unknown }}</div><div class="module-desc">Unknown</div></div>
+    <div class="module-card"><div class="module-title">{{ summary.switch_failures }}</div><div class="module-desc">Switch Failures</div></div>
+    <div class="module-card"><div class="module-title">{{ summary.interactive_targets }}</div><div class="module-desc">Interactive Targets</div></div>
+  </div>
+
+  <details class="box" open>
+    <summary><strong>Workflow Scope</strong></summary>
+    <p>
+      The table below reports all AP speed findings. Future diagnostics and TDR buttons will only target
+      <strong>AP Suspected</strong> rows. Below 1G, Cable/Path, Port Bottleneck, and Unknown findings are reported
+      for visibility but are not default interactive targets.
+    </p>
+  </details>
+
+  <h3>AP Speed Findings</h3>
+  <div class="table-wrap">
+    <table id="deviceTable">
+      <thead>
+        <tr>
+          <th>Bucket</th>
+          <th>Action Eligible</th>
+          <th>AP</th>
+          <th>Model</th>
+          <th>WiFi</th>
+          <th>Switch</th>
+          <th>Port</th>
+          <th>Actual</th>
+          <th>Expected</th>
+          <th>Status</th>
+          <th>Recommendation</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row["Health Bucket"] }}</td>
+          <td>{{ row["Interactive Action Eligible"] }}</td>
+          <td>{{ row["AP Hostname"] }}</td>
+          <td>{{ row["Canonical Model"] }}</td>
+          <td>{{ row["WiFi Version"] }}</td>
+          <td>{{ row["Switch Hostname"] }}</td>
+          <td>{{ row["Switch Port"] }}</td>
+          <td>{{ row["Port Speed"] }}</td>
+          <td>{{ row["Effective Expected Speed"] }}</td>
+          <td>{{ row["Meets Expected Speed"] }}</td>
+          <td>{{ row["Recommended Action"] }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if failures %}
+  <h3>Switch Failures</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Switch</th><th>IP</th><th>Site</th><th>Failure</th></tr></thead>
+      <tbody>
+      {% for row in failures %}
+        <tr>
+          <td>{{ row["Switch Hostname"] }}</td>
+          <td>{{ row["Switch Management IP"] }}</td>
+          <td>{{ row["Switch Site"] }}</td>
+          <td>{{ row["Failure"] }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

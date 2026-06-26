@@ -74,6 +74,9 @@ from jobs import (
 )
 from utils import console_log
 from xlsx import export_excel
+from access_layer_health.analyzer import analyze_rows, build_summary, filter_interactive_targets
+from access_layer_health.live import collect_access_layer_health
+from access_layer_health.exporter import create_access_layer_health_workbook
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -236,6 +239,10 @@ def device_recovery():
 
 @app.route("/access-layer-health")
 def access_layer_health():
+    analyzed_rows = analyze_rows(state.ACCESS_LAYER_ROWS)
+    summary = build_summary(state.ACCESS_LAYER_ROWS, state.ACCESS_LAYER_FAILURES)
+    interactive_rows = filter_interactive_targets(state.ACCESS_LAYER_ROWS)
+
     return render_template(
         "access_layer_health.html",
         project_name=APP_DISPLAY_NAME,
@@ -243,7 +250,46 @@ def access_layer_health():
         browser_title=BROWSER_TITLE,
         organization_name=ORGANIZATION_NAME,
         app_version=SCRIPT_VERSION,
+        rows=analyzed_rows,
+        summary=summary,
+        interactive_rows=interactive_rows,
+        failures=state.ACCESS_LAYER_FAILURES,
+        diagnostics=state.ACCESS_LAYER_DIAGNOSTICS,
+        last_refresh=state.ACCESS_LAYER_LAST_REFRESH_TIME,
+        last_export=state.ACCESS_LAYER_LAST_EXPORT_FILE,
     )
+
+
+@app.route("/access-layer-health/refresh", methods=["POST"])
+def refresh_access_layer_health():
+    if not state.CAT_USERNAME or not state.CAT_PASSWORD:
+        return redirect(url_for("dashboard"))
+
+    result = collect_access_layer_health(
+        username=state.CAT_USERNAME,
+        password=state.CAT_PASSWORD,
+    )
+
+    state.ACCESS_LAYER_ROWS = result.get("ap_rows", [])
+    state.ACCESS_LAYER_FAILURES = result.get("failures", [])
+    state.ACCESS_LAYER_DIAGNOSTICS = []
+    state.ACCESS_LAYER_LAST_REFRESH_TIME = __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+    return redirect(url_for("access_layer_health"))
+
+
+@app.route("/access-layer-health/export")
+def export_access_layer_health():
+    output_file = create_access_layer_health_workbook(
+        output_dir=__import__("config_loader").RESULTS_DIR,
+        ap_rows=state.ACCESS_LAYER_ROWS,
+        failures=state.ACCESS_LAYER_FAILURES,
+        diagnostics=state.ACCESS_LAYER_DIAGNOSTICS,
+    )
+
+    state.ACCESS_LAYER_LAST_EXPORT_FILE = str(output_file)
+
+    return redirect(url_for("access_layer_health"))
 
 
 @app.route("/help")
