@@ -24,7 +24,7 @@
     <button onclick="startAccessLayerRefresh()">Refresh Access Layer Health</button>
     <a class="button secondary" href="{{ url_for('export_access_layer_health') }}">Export XLSX</a>
     <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
-    <a class="button secondary" href="{{ url_for('help_page') }}" target="_blank">Help / README</a>
+    <a class="button secondary" href="{{ url_for('access_layer_health_help') }}" target="_blank">Access Layer Help</a>
     <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
   </div>
 
@@ -82,7 +82,7 @@
     <div class="section-label">AP Suspected Actions</div>
     <button class="secondary" onclick="selectAccessLayerApSuspected()">Select AP Suspected</button>
     <button class="secondary" onclick="clearAccessLayerSelection()">Clear Selection</button>
-    <button class="warning" onclick="startAccessLayerDiagnostics()">Run Diagnostics/TDR on Selected</button>
+    <button class="warning" onclick="startAccessLayerDiagnostics()">Run Diagnostics/TDR on Selected</button>\n    <button class="secondary" onclick="selectAccessLayerBounceCandidates()">Select Bounce Candidates</button>\n    <button class="danger" onclick="startAccessLayerBounce()">Bounce Selected Candidates</button>
     <span class="selected-badge">Selected: <strong id="accessLayerSelectedCount">0</strong></span>
   </div>
 
@@ -133,6 +133,42 @@
       </tbody>
     </table>
   </div>
+
+  {% if diagnostics %}
+  <h3>Diagnostics Results</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>AP</th>
+          <th>Switch</th>
+          <th>Port</th>
+          <th>Interface</th>
+          <th>TDR</th>
+          <th>Fault Location</th>
+          <th>Overall</th>
+          <th>Bounce Candidate</th>
+          <th>Operator Summary</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for row in diagnostics %}
+        <tr>
+          <td>{{ row["AP Hostname"] }}</td>
+          <td>{{ row["Switch Hostname"] }}</td>
+          <td>{{ row["Switch Port"] }}</td>
+          <td>{{ row["Interface Health"] }}</td>
+          <td>{{ row["TDR Health"] }}</td>
+          <td>{{ row["TDR Fault Location"] }}</td>
+          <td>{{ row["Overall Diagnostic Result"] }}</td>
+          <td>{{ row["Bounce Candidate"] }}</td>
+          <td>{{ row["Operator Summary"] }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
 
   {% if failures %}
   <h3>Switch Failures</h3>

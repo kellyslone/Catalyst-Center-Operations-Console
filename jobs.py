@@ -259,3 +259,144 @@ def run_access_layer_health_refresh_job(job_id):
     except Exception as exc:
         job_append(job_id, f"Access Layer Health refresh failed: {exc}")
         job_set(job_id, status="failed", percent=100, current=f"Refresh failed: {exc}")
+
+
+def run_access_layer_health_diagnostics_job(job_id, target_keys):
+    """
+    Run interface diagnostics and TDR for selected Access Layer Health targets.
+
+    Only intended for AP Suspected rows selected in the UI.
+    """
+    from access_layer_health.live import run_live_diagnostics_for_target
+    from access_layer_health.diagnostics import build_diagnostic_result
+
+    selected = []
+    wanted = set(target_keys or [])
+
+    for row in state.ACCESS_LAYER_ROWS:
+        key = "|".join([
+            str(row.get("AP Hostname", "")),
+            str(row.get("Switch Hostname", "")),
+            str(row.get("Switch Port", "")),
+        ])
+
+        if key in wanted:
+            selected.append(row)
+
+    total = len(selected)
+    job_set(job_id, status="running", percent=0)
+    job_append(job_id, f"Starting Access Layer diagnostics/TDR for {total} selected APs")
+
+    if total == 0:
+        job_set(job_id, status="complete", percent=100, current="No APs selected.")
+        return
+
+    results = []
+
+    for index, target in enumerate(selected, start=1):
+        ap_name = target.get("AP Hostname", "")
+        switch = target.get("Switch Hostname", "")
+        port = target.get("Switch Port", "")
+
+        job_set(job_id, percent=int(((index - 1) / total) * 100))
+        job_append(job_id, f"[{index}/{total}] Running diagnostics for {ap_name} on {switch} {port}")
+
+        try:
+            raw = run_live_diagnostics_for_target(
+                target=target,
+                username=state.CAT_USERNAME,
+                password=state.CAT_PASSWORD,
+                run_tdr=True,
+            )
+
+            diagnostic = build_diagnostic_result(
+                target=target,
+                show_interface_raw=raw.get("show_interface", ""),
+                counters_errors_raw=raw.get("counters_errors", ""),
+                raw_tdr=raw.get("tdr", ""),
+            )
+
+            results.append(diagnostic)
+
+            ok = diagnostic.get("Overall Diagnostic Result") == "Pass"
+            message = diagnostic.get("Operator Summary", "")
+            job_add_result(job_id, f"{ap_name} / {switch} {port}", ok, message)
+            job_append(job_id, f"[{index}/{total}] {ap_name}: {diagnostic.get('Overall Diagnostic Result')} - {message}")
+
+        except Exception as exc:
+            diagnostic = dict(target)
+            diagnostic["Overall Diagnostic Result"] = "Failed"
+            diagnostic["Operator Summary"] = str(exc)
+            results.append(diagnostic)
+
+            job_add_result(job_id, f"{ap_name} / {switch} {port}", False, str(exc))
+            job_append(job_id, f"[{index}/{total}] {ap_name}: failed - {exc}")
+
+        job_set(job_id, percent=int((index / total) * 100))
+
+    state.ACCESS_LAYER_DIAGNOSTICS = results
+
+    job_append(job_id, f"Diagnostics complete for {total} selected APs.")
+    job_set(job_id, status="complete", percent=100, current="Access Layer diagnostics complete.")
+
+
+def run_access_layer_health_bounce_job(job_id, target_keys, delay_seconds):
+    """
+    Bounce selected Access Layer Health targets.
+
+    Only diagnostics-confirmed Bounce Candidate rows are eligible.
+    """
+    from access_layer_health.live import bounce_access_layer_target
+
+    wanted = set(target_keys or [])
+
+    diagnostics_by_key = {}
+    for row in state.ACCESS_LAYER_DIAGNOSTICS:
+        key = "|".join([
+            str(row.get("AP Hostname", "")),
+            str(row.get("Switch Hostname", "")),
+            str(row.get("Switch Port", "")),
+        ])
+        diagnostics_by_key[key] = row
+
+    selected = []
+    skipped = []
+
+    for key in wanted:
+        diag = diagnostics_by_key.get(key)
+        if diag and diag.get("Bounce Candidate") == "Yes":
+            selected.append(diag)
+        else:
+            skipped.append(key)
+
+    total = len(selected)
+    job_set(job_id, status="running", percent=0)
+    job_append(job_id, f"Starting guarded bounce for {total} diagnostics-confirmed bounce candidates.")
+
+    if skipped:
+        job_append(job_id, f"Skipped {len(skipped)} non-candidate selected targets.")
+
+    if total == 0:
+        job_set(job_id, status="complete", percent=100, current="No eligible bounce candidates selected.")
+        return
+
+    for index, target in enumerate(selected, start=1):
+        ap = target.get("AP Hostname", "")
+        sw = target.get("Switch Hostname", "")
+        port = target.get("Switch Port", "")
+
+        job_set(job_id, percent=int(((index - 1) / total) * 100))
+        job_append(job_id, f"[{index}/{total}] Bouncing {ap} on {sw} {port}")
+
+        ok, message = bounce_access_layer_target(
+            target=target,
+            username=state.CAT_USERNAME,
+            password=state.CAT_PASSWORD,
+            delay_seconds=delay_seconds,
+        )
+
+        job_add_result(job_id, f"{ap} / {sw} {port}", ok, message)
+        job_append(job_id, f"[{index}/{total}] {message}")
+        job_set(job_id, percent=int((index / total) * 100))
+
+    job_set(job_id, status="complete", percent=100, current="Guarded bounce complete.")

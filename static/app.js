@@ -260,7 +260,19 @@ function applyAccessLayerColumnFilters(){
 function startAccessLayerDiagnostics(){
   const targets=accessLayerSelectedTargets();
   if(targets.length===0) return alert("Select at least one AP Suspected target.");
-  alert("Diagnostics/TDR backend is next. Selected targets: " + targets.length);
+
+  const confirmText=prompt(
+    "TDR can briefly disrupt the selected AP links. Type TDR to run diagnostics/TDR on selected AP Suspected rows."
+  );
+
+  if(confirmText!=="TDR") return alert("No action taken.");
+
+  startJob(
+    "/start-access-layer-health-diagnostics-job",
+    {target_keys: targets},
+    "Access Layer Diagnostics/TDR",
+    "/access-layer-health"
+  );
 }
 
 window.addEventListener("DOMContentLoaded",()=>{
@@ -272,4 +284,80 @@ function filterAccessLayerBucket(bucket){
     const rowBucket=row.dataset.bucket || "";
     row.style.display=(bucket==="ALL" || rowBucket===bucket) ? "" : "none";
   });
+}
+
+window.addEventListener("DOMContentLoaded",()=>{
+  const accessLayerHost=document.querySelector("[data-access-layer-rows]");
+  if(!accessLayerHost) return;
+
+  const rows=Number(accessLayerHost.dataset.accessLayerRows || "0");
+  const lastRefresh=accessLayerHost.dataset.accessLayerLastRefresh || "";
+
+  if(rows > 0 && lastRefresh){
+    filterAccessLayerBucket("AP Suspected");
+  }
+});
+
+window.addEventListener("DOMContentLoaded",()=>{
+  const accessLayerHost=document.querySelector("[data-access-layer-rows]");
+  if(!accessLayerHost) return;
+
+  const rows=Number(accessLayerHost.dataset.accessLayerRows || "0");
+  const lastRefresh=accessLayerHost.dataset.accessLayerLastRefresh || "";
+
+  if(rows > 0 && lastRefresh){
+    filterAccessLayerBucket("AP Suspected");
+  }
+});
+
+function diagnosticsBounceCandidateKeys(){
+  const keys=[];
+  document.querySelectorAll("table tbody tr").forEach(row=>{
+    const cells=row.cells;
+    if(!cells || cells.length < 8) return;
+  });
+  document.querySelectorAll('input[name="access_layer_target"]').forEach(cb=>{
+    cb.checked=false;
+  });
+
+  const candidateRows=Array.from(document.querySelectorAll("#deviceTable tbody tr")).filter(row=>{
+    const keyCell=row.querySelector('input[name="access_layer_target"]');
+    if(!keyCell) return false;
+
+    const key=keyCell.value;
+    const diagRows=Array.from(document.querySelectorAll("table tbody tr"));
+    return diagRows.some(dr=>{
+      const text=dr.innerText || "";
+      return text.includes(key.split("|")[0]) && text.includes("Bounce candidate");
+    });
+  });
+
+  candidateRows.forEach(row=>{
+    const cb=row.querySelector('input[name="access_layer_target"]');
+    if(cb) cb.checked=true;
+  });
+
+  updateAccessLayerSelectedCount();
+}
+
+function selectAccessLayerBounceCandidates(){
+  diagnosticsBounceCandidateKeys();
+}
+
+function startAccessLayerBounce(){
+  const targets=accessLayerSelectedTargets();
+  if(targets.length===0) return alert("Select at least one diagnostics-confirmed bounce candidate.");
+
+  const delay=prompt("Bounce delay in seconds? Use 10 as default.", "10");
+  if(delay===null) return;
+
+  const confirmText=prompt("Guardrail: Only diagnostics-confirmed bounce candidates should be bounced. Type BOUNCE to continue.");
+  if(confirmText!=="BOUNCE") return alert("No action taken.");
+
+  startJob(
+    "/start-access-layer-health-bounce-job",
+    {target_keys: targets, confirm_text: confirmText, delay_seconds: parseInt(delay || "10")},
+    "Access Layer Guarded Bounce",
+    "/access-layer-health"
+  );
 }

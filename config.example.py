@@ -36,6 +36,7 @@ FLASK_PORT = 5050
 
 POST_BOUNCE_REFRESH_WAIT_SECONDS = 60
 MAX_WORKERS = 20
+TDR_DELAY_SECONDS = 10
 LOG_LEVEL = "INFO"
 
 # Future hosted authentication placeholders.

@@ -73,6 +73,7 @@ from jobs import (
     run_validation_job,
     run_access_layer_health_refresh_job,
     run_access_layer_health_diagnostics_job,
+    run_access_layer_health_bounce_job,
 )
 from utils import console_log
 from xlsx import export_excel
@@ -291,6 +292,18 @@ def export_access_layer_health():
     )
 
 
+@app.route("/access-layer-health/help")
+def access_layer_health_help():
+    return render_template(
+        "access_layer_health_help.html",
+        project_name=APP_DISPLAY_NAME,
+        project_tagline=APP_TAGLINE,
+        browser_title="Access Layer Health Help",
+        organization_name=ORGANIZATION_NAME,
+        app_version=SCRIPT_VERSION,
+    )
+
+
 @app.route("/help")
 def help_page():
     return render_template(
@@ -366,6 +379,28 @@ def start_access_layer_health_diagnostics_job():
 
     job_id = create_job("Access Layer Diagnostics/TDR", reload_dashboard=False)
     run_thread(run_access_layer_health_diagnostics_job, job_id, target_keys)
+
+    return jsonify({"ok": True, "job_id": job_id})
+
+
+@app.route("/start-access-layer-health-bounce-job", methods=["POST"])
+def start_access_layer_health_bounce_job():
+    if not state.CAT_USERNAME or not state.CAT_PASSWORD:
+        return jsonify({"ok": False, "error": "Not authenticated."})
+
+    data = request.get_json(silent=True) or {}
+    target_keys = data.get("target_keys", [])
+    confirm_text = data.get("confirm_text", "")
+    delay_seconds = int(data.get("delay_seconds", 10) or 10)
+
+    if confirm_text != "BOUNCE":
+        return jsonify({"ok": False, "error": "Confirmation failed."})
+
+    if not target_keys:
+        return jsonify({"ok": False, "error": "No targets selected."})
+
+    job_id = create_job("Access Layer Guarded Bounce", reload_dashboard=False)
+    run_thread(run_access_layer_health_bounce_job, job_id, target_keys, delay_seconds)
 
     return jsonify({"ok": True, "job_id": job_id})
 

@@ -265,7 +265,8 @@ def build_diagnostic_result(
 
     if combined.get("Interface Health") == "Pass" and combined.get("TDR Health") == "Pass":
         combined["Overall Diagnostic Result"] = "Pass"
-        combined["Operator Summary"] = "Interface counters and TDR passed. AP-side negotiation issue remains suspected."
+        combined["Bounce Candidate"] = "Yes"
+        combined["Operator Summary"] = "Interface counters and TDR passed. AP-side negotiation issue remains suspected. Bounce candidate."
     elif combined.get("TDR Health") == "Fail":
         combined["Overall Diagnostic Result"] = "Fail"
         combined["Operator Summary"] = combined.get("TDR Interpretation", "")

@@ -236,3 +236,121 @@ def collect_access_layer_health(
         "ap_rows": ap_rows,
         "failures": failures,
     }
+
+
+def run_live_diagnostics_for_target(
+    target: dict[str, Any],
+    username: str,
+    password: str,
+    run_tdr: bool = True,
+) -> dict[str, str]:
+    """
+    Run live diagnostics for a single AP suspected target.
+
+    Commands:
+    - show interface <port>
+    - show interfaces <port> counters errors
+    - test cable-diagnostics tdr interface <port>
+    - show cable-diagnostics tdr interface <port>
+    """
+    import time
+    from config_loader import TDR_DELAY_SECONDS
+
+    switch_host = target.get("Switch Hostname", "")
+    switch_port = target.get("Switch Port", "")
+
+    if not switch_host or not switch_port:
+        raise ValueError("Target is missing switch hostname or switch port.")
+
+    connection = None
+
+    try:
+        connection = connect_to_switch(switch_host, username, password)
+        connection.send_command("terminal length 0")
+
+        show_interface = connection.send_command(
+            f"show interface {switch_port}",
+            timeout_ops=90,
+        ).result
+
+        counters_errors = connection.send_command(
+            f"show interfaces {switch_port} counters errors",
+            timeout_ops=90,
+        ).result
+
+        tdr = ""
+
+        if run_tdr:
+            connection.send_command(
+                f"test cable-diagnostics tdr interface {switch_port}",
+                timeout_ops=90,
+            )
+            time.sleep(TDR_DELAY_SECONDS)
+            tdr = connection.send_command(
+                f"show cable-diagnostics tdr interface {switch_port}",
+                timeout_ops=90,
+            ).result
+
+        return {
+            "show_interface": show_interface,
+            "counters_errors": counters_errors,
+            "tdr": tdr,
+        }
+
+    finally:
+        if connection:
+            try:
+                connection.close()
+            except Exception:
+                pass
+
+
+def bounce_access_layer_target(
+    target: dict[str, Any],
+    username: str,
+    password: str,
+    delay_seconds: int = 10,
+) -> tuple[bool, str]:
+    """
+    Bounce a selected AP switchport.
+
+    Guardrails are enforced by the caller; this function only performs the
+    shutdown/no shutdown operation on the supplied switch and port.
+    """
+    import time
+
+    switch_host = target.get("Switch Hostname", "")
+    switch_port = target.get("Switch Port", "")
+    ap_name = target.get("AP Hostname", "")
+
+    if not switch_host or not switch_port:
+        return False, "Missing switch hostname or switch port."
+
+    connection = None
+
+    try:
+        connection = connect_to_switch(switch_host, username, password)
+        connection.send_command("terminal length 0")
+        connection.send_config([
+            f"interface {switch_port}",
+            "shutdown",
+        ])
+
+        time.sleep(max(0, int(delay_seconds)))
+
+        connection.send_config([
+            f"interface {switch_port}",
+            "no shutdown",
+        ])
+
+        return True, f"Bounced {ap_name} on {switch_host} {switch_port}."
+
+    except Exception as exc:
+        return False, str(exc)
+
+    finally:
+        if connection:
+            try:
+                connection.close()
+            except Exception:
+                pass
