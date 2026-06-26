@@ -949,3 +949,19 @@ tr:hover{background:rgba(0,172,62,.09)}
 .metric-card.critical {
   border-color: rgba(255, 68, 68, .75);
 }
+
+.filter-row th {
+  background: rgba(0, 0, 0, .35);
+  padding: 6px;
+}
+
+.column-filter {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(0,0,0,.35);
+  color: #fff;
+  font-size: 12px;
+}

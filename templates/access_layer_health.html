@@ -3,7 +3,7 @@
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% endblock %}
 {% block body %}
-<div class="container" data-access-layer-rows="{{ summary.total_aps }}">
+<div class="container" data-access-layer-rows="{{ summary.total_aps }}" data-access-layer-last-refresh="{{ last_refresh or '' }}">
   <div class="status-strip">
     <div>
       <div class="eyebrow">Access Layer Health</div>
@@ -24,6 +24,7 @@
     <button onclick="startAccessLayerRefresh()">Refresh Access Layer Health</button>
     <a class="button secondary" href="{{ url_for('export_access_layer_health') }}">Export XLSX</a>
     <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a class="button secondary" href="{{ url_for('help_page') }}" target="_blank">Help / README</a>
     <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
   </div>
 
@@ -66,11 +67,31 @@
     </p>
   </details>
 
+  <div class="toolbar filter-toolbar">
+    <div class="section-label">Access Layer Views</div>
+    <button class="view-chip show-all" onclick="filterAccessLayerBucket('ALL')">Show All</button>
+    <button class="view-chip" onclick="filterAccessLayerBucket('AP Suspected')">AP Suspected</button>
+    <button class="view-chip" onclick="filterAccessLayerBucket('Below 1G')">Below 1G</button>
+    <button class="view-chip" onclick="filterAccessLayerBucket('Cable/Path')">Cable/Path</button>
+    <button class="view-chip" onclick="filterAccessLayerBucket('Port Bottleneck')">Port Bottleneck</button>
+    <button class="view-chip" onclick="filterAccessLayerBucket('Unknown')">Unknown</button>
+    <button class="view-chip" onclick="filterAccessLayerBucket('Passed')">Passed</button>
+  </div>
+
+  <div class="toolbar selection-toolbar">
+    <div class="section-label">AP Suspected Actions</div>
+    <button class="secondary" onclick="selectAccessLayerApSuspected()">Select AP Suspected</button>
+    <button class="secondary" onclick="clearAccessLayerSelection()">Clear Selection</button>
+    <button class="warning" onclick="startAccessLayerDiagnostics()">Run Diagnostics/TDR on Selected</button>
+    <span class="selected-badge">Selected: <strong id="accessLayerSelectedCount">0</strong></span>
+  </div>
+
   <h3>AP Speed Findings</h3>
   <div class="table-wrap">
     <table id="deviceTable">
       <thead>
         <tr>
+          <th>Select</th>
           <th>Bucket</th>
           <th>Action Eligible</th>
           <th>AP</th>
@@ -86,7 +107,16 @@
       </thead>
       <tbody>
       {% for row in rows %}
-        <tr>
+        <tr data-bucket="{{ row["Health Bucket"] }}" data-action-eligible="{{ row["Interactive Action Eligible"] }}">
+          <td>
+            {% if row["Interactive Action Eligible"] == "Yes" %}
+              <input type="checkbox"
+                     name="access_layer_target"
+                     value="{{ row["AP Hostname"] }}|{{ row["Switch Hostname"] }}|{{ row["Switch Port"] }}"
+                     data-bucket="{{ row["Health Bucket"] }}"
+                     onchange="updateAccessLayerSelectedCount()">
+            {% endif %}
+          </td>
           <td>{{ row["Health Bucket"] }}</td>
           <td>{{ row["Interactive Action Eligible"] }}</td>
           <td>{{ row["AP Hostname"] }}</td>

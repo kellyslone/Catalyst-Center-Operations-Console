@@ -206,10 +206,70 @@ window.addEventListener("DOMContentLoaded",()=>{
   if(!accessLayerHost) return;
 
   const rows=Number(accessLayerHost.dataset.accessLayerRows || "0");
-  const autoKey="ccocAccessLayerInitialRefreshDone_v110";
+  const lastRefresh=accessLayerHost.dataset.accessLayerLastRefresh || "";
 
-  if(rows===0 && sessionStorage.getItem(autoKey)!=="1"){
-    sessionStorage.setItem(autoKey,"1");
+  if(rows===0 && !lastRefresh){
     startAccessLayerRefresh();
   }
 });
+
+function accessLayerSelectedTargets(){
+  return Array.from(document.querySelectorAll('input[name="access_layer_target"]:checked')).map(cb=>cb.value);
+}
+
+function updateAccessLayerSelectedCount(){
+  const el=document.getElementById("accessLayerSelectedCount");
+  if(el) el.innerText=accessLayerSelectedTargets().length;
+}
+
+function selectAccessLayerApSuspected(){
+  document.querySelectorAll('input[name="access_layer_target"]').forEach(cb=>{
+    cb.checked = cb.dataset.bucket === "AP Suspected";
+  });
+  updateAccessLayerSelectedCount();
+}
+
+function clearAccessLayerSelection(){
+  document.querySelectorAll('input[name="access_layer_target"]').forEach(cb=>cb.checked=false);
+  updateAccessLayerSelectedCount();
+}
+
+function applyAccessLayerColumnFilters(){
+  const table=document.getElementById("deviceTable");
+  if(!table) return;
+
+  const filters=Array.from(document.querySelectorAll(".column-filter")).map(input=>({
+    col:Number(input.dataset.col),
+    value:input.value.trim().toLowerCase()
+  })).filter(item=>item.value);
+
+  table.querySelectorAll("tbody tr").forEach(row=>{
+    let visible=true;
+    for(const f of filters){
+      const cell=row.cells[f.col];
+      const text=(cell ? cell.innerText : "").toLowerCase();
+      if(!text.includes(f.value)){
+        visible=false;
+        break;
+      }
+    }
+    row.style.display=visible ? "" : "none";
+  });
+}
+
+function startAccessLayerDiagnostics(){
+  const targets=accessLayerSelectedTargets();
+  if(targets.length===0) return alert("Select at least one AP Suspected target.");
+  alert("Diagnostics/TDR backend is next. Selected targets: " + targets.length);
+}
+
+window.addEventListener("DOMContentLoaded",()=>{
+  updateAccessLayerSelectedCount();
+});
+
+function filterAccessLayerBucket(bucket){
+  document.querySelectorAll("#deviceTable tbody tr").forEach(row=>{
+    const rowBucket=row.dataset.bucket || "";
+    row.style.display=(bucket==="ALL" || rowBucket===bucket) ? "" : "none";
+  });
+}
