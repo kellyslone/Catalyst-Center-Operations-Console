@@ -1,0 +1,187 @@
+let currentJobId=null;
+let autoRefreshStarted=false;
+
+function selectedKeys(){
+  return Array.from(document.querySelectorAll('input[name="device_key"]:checked')).map(cb=>cb.value);
+}
+function updateSelectedCount(){
+  const el=document.getElementById("selectedCount");
+  if(el) el.innerText=selectedKeys().length;
+}
+function disableActionButtons(disabled){
+  document.querySelectorAll(".requires-data").forEach(btn=>btn.disabled=disabled);
+}
+function toggleAll(source){
+  document.querySelectorAll('input[name="device_key"]').forEach(box=>{
+    if(box.closest("tr").style.display!=="none") box.checked=source.checked;
+  });
+  updateSelectedCount();
+  updateStateCounts();
+}
+function clearSelection(){
+  document.querySelectorAll('input[name="device_key"]').forEach(box=>box.checked=false);
+  updateSelectedCount();
+}
+function selectState(state){
+  let count = 0;
+  document.querySelectorAll('input[name="device_key"]').forEach(box=>{
+    box.checked=(box.dataset.state===state);
+    if(box.checked) count++;
+  });
+  updateSelectedCount();
+  flashSelection(count, state);
+}
+function flashSelection(count, state){
+  const el=document.getElementById("selectionFlash");
+  if(!el) return;
+  el.innerText = `Selected ${count} ${state}`;
+  el.style.opacity = "1";
+  setTimeout(()=>{ el.style.opacity = ".75"; }, 1800);
+}
+
+function updateStateCounts(){
+  const counts = {};
+  let total = 0;
+  document.querySelectorAll("#deviceTable tbody tr").forEach(row=>{
+    const st = row.dataset.state || "Unknown";
+    counts[st] = (counts[st] || 0) + 1;
+    total++;
+  });
+  document.querySelectorAll("[data-count-state]").forEach(el=>{
+    const st = el.dataset.countState;
+    el.innerText = st === "ALL" ? total : (counts[st] || 0);
+  });
+}
+
+function filterState(state){
+  document.querySelectorAll("#deviceTable tbody tr").forEach(row=>{
+    row.style.display=(state==="ALL"||row.dataset.state===state)?"":"none";
+  });
+}
+function filterText(){
+  let filter=document.getElementById("filterBox").value.toLowerCase();
+  document.querySelectorAll("#deviceTable tbody tr").forEach(row=>{
+    row.style.display=row.innerText.toLowerCase().includes(filter)?"":"none";
+  });
+}
+function showJobPanel(title){
+  document.getElementById("inlineJobPanel").style.display="block";
+  document.getElementById("jobPanelTitle").innerText=title;
+  document.getElementById("jobStatus").innerText="starting";
+  document.getElementById("jobCurrent").innerText="";
+  document.getElementById("jobPercent").innerText="0%";
+  document.getElementById("progressBar").style.width="0%";
+  document.getElementById("jobLog").innerText="";
+  document.getElementById("resultsBody").innerHTML="";
+  document.getElementById("inlineJobPanel").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function startJob(endpoint,payload,title){
+  showJobPanel(title);
+  disableActionButtons(true);
+  try{
+    const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload||{})});
+    const data=await response.json();
+    if(!data.ok){
+      document.getElementById("jobStatus").innerText="failed";
+      document.getElementById("jobCurrent").innerText=data.error||"Unable to start job.";
+      disableActionButtons(false);
+      return;
+    }
+    currentJobId=data.job_id;
+    pollJob();
+  }catch(err){
+    document.getElementById("jobStatus").innerText="failed";
+    document.getElementById("jobCurrent").innerText=err;
+    disableActionButtons(false);
+  }
+}
+async function pollJob(){
+  if(!currentJobId) return;
+  const response=await fetch("/job-status/"+currentJobId);
+  const data=await response.json();
+
+  document.getElementById("jobStatus").innerText=data.status;
+  document.getElementById("jobCurrent").innerText=data.current||"";
+  document.getElementById("jobPercent").innerText=data.percent+"%";
+  document.getElementById("progressBar").style.width=data.percent+"%";
+
+  const log=document.getElementById("jobLog");
+  log.innerText=data.log.join("\n");
+  log.scrollTop=log.scrollHeight;
+
+  const resultsBody=document.getElementById("resultsBody");
+  resultsBody.innerHTML="";
+  data.results.forEach(item=>{
+    const row=document.createElement("tr");
+    row.innerHTML=`<td>${escapeHtml(item.target||"")}</td>
+                   <td>${item.ok?'<span class="pill state-bounce">OK</span>':'<span class="pill state-wrong">Failed</span>'}</td>
+                   <td class="mono">${escapeHtml(item.message||"")}</td>`;
+    resultsBody.appendChild(row);
+  });
+
+  if(data.status==="complete"||data.status==="failed"){
+    disableActionButtons(false);
+    if(data.reload_dashboard) setTimeout(()=>window.location.href="/",1200);
+    return;
+  }
+  setTimeout(pollJob,1000);
+}
+function startRefresh(){
+  startJob("/start-refresh-job",{},"Refresh Inventory");
+}
+function startValidate(){
+  const keys=selectedKeys();
+  if(keys.length===0) return alert("Select at least one AP to validate.");
+  startJob("/start-validate-job",{device_keys:keys},"Validate Selected Ports");
+}
+function startBounce(){
+  const keys=selectedKeys();
+  if(keys.length===0) return alert("Select at least one AP port to bounce.");
+  const delay=prompt("Bounce delay in seconds? Enter 0 for immediate no-shut, or use 10 as default.","10");
+  if(delay===null) return;
+  const confirmText=prompt("Type BOUNCE to shut/no-shut selected AP switchports.");
+  if(confirmText!=="BOUNCE") return alert("No action taken.");
+  startJob("/start-bounce-job",{device_keys:keys,confirm_text:confirmText,delay_seconds:parseInt(delay||"0")},"Bounce Selected Ports");
+}
+function startDelete(){
+  const keys=selectedKeys();
+  if(keys.length===0) return alert("Select at least one AP/device to delete.");
+  const confirmText=prompt("Type DELETE to remove selected records from Catalyst Center.");
+  if(confirmText!=="DELETE") return alert("No action taken.");
+  startJob("/start-delete-job",{device_keys:keys,confirm_text:confirmText},"Delete Selected Devices");
+}
+function exportXlsx(){window.location.href="/export";}
+function sortTable(tableId,colIndex,header){
+  const table=document.getElementById(tableId);
+  const tbody=table.tBodies[0];
+  const rows=Array.from(tbody.rows);
+  const cur=header.getAttribute("data-sort")||"none";
+  const dir=cur==="asc"?"desc":"asc";
+  table.querySelectorAll("th").forEach(th=>th.setAttribute("data-sort","none"));
+  header.setAttribute("data-sort",dir);
+  rows.sort((a,b)=>{
+    let av=a.cells[colIndex]?.innerText.trim()||"";
+    let bv=b.cells[colIndex]?.innerText.trim()||"";
+    return dir==="asc"?av.localeCompare(bv,undefined,{numeric:true,sensitivity:"base"}):bv.localeCompare(av,undefined,{numeric:true,sensitivity:"base"});
+  });
+  rows.forEach(row=>tbody.appendChild(row));
+}
+function escapeHtml(value){
+  return String(value).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#039;");
+}
+window.addEventListener("DOMContentLoaded",()=>{
+  document.querySelectorAll('input[name="device_key"]').forEach(cb=>cb.addEventListener("change",updateSelectedCount));
+  updateSelectedCount();
+  updateStateCounts();
+
+  const host=document.querySelector("[data-has-rows]");
+  const hasRows=Number((host&&host.dataset.hasRows)||"0");
+  const autoKey="ccocInitialRefreshDone_v510";
+
+  if(hasRows===0 && !autoRefreshStarted && sessionStorage.getItem(autoKey)!=="1"){
+    autoRefreshStarted=true;
+    sessionStorage.setItem(autoKey,"1");
+    disableActionButtons(true);
+    startRefresh();
+  }
+});

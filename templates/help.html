@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="container help-page">
+
+  <div class="box">
+    <h2>Landing page</h2>
+    <p>The dashboard opens as <strong>Catalyst Center Operations Console</strong>, a focused Catalyst Center companion for AP recovery, port evidence, and stale-inventory cleanup. The detailed workflow remains in this README/help page so the main page stays operational and uncluttered.</p>
+  </div>
+
+  <div class="box">
+    <h2>What This Tool Does</h2>
+    <p><strong>Find it. Verify it. Recover it.</strong></p>
+    <p>Catalyst Center Operations Console currently focuses on AP recovery. It finds unreachable APs in both Catalyst Centers, locates last-known switchports, validates current port evidence, and helps decide whether to bounce, investigate, rename/provision, or delete stale inventory.</p>
+  </div>
+
+  <div class="box">
+    <h2>Important MAC Logic</h2>
+    <p>Cisco APs have multiple MACs. The switch usually learns the Ethernet MAC, which is the MAC now emphasized on the main dashboard. Catalyst Center may show the Base Radio MAC. Behind the scenes, this tool still uses <strong>Known AP MACs</strong> for safer matching, but the landing table keeps the view cleaner.</p>
+    <ul>
+      <li>Ethernet MAC</li>
+      <li>Base Radio MAC</li>
+      <li>Management MAC</li>
+      <li>Base MAC</li>
+      <li>AP Ethernet MAC</li>
+      <li>Other MAC fields exposed by Catalyst Center</li>
+    </ul>
+    <p>If the seen switch MAC matches any known AP MAC, it is the same AP. Replacement AP is only used when the seen MAC does not belong to the old AP and maps to another AP-like device.</p>
+  </div>
+
+  <div class="box">
+    <h2>Recovery Actions vs Recovery Views</h2>
+    <p><strong>Recovery Actions</strong> are the filled buttons. They check boxes for rows you may validate, bounce, or delete.</p>
+    <p><strong>Recovery Views</strong> are the outline buttons. They only show or hide rows. They do not select anything.</p>
+    <p>Each button shows a count, such as <strong>Bounce 3</strong> or <strong>Cabling/PoE 8</strong>, so you can quickly see the size of each work bucket. Recovery Actions are filled buttons; Recovery Views are outline buttons.</p>
+  </div>
+
+  <div class="box">
+    <h2>Recommended Workflow</h2>
+    <ol>
+      <li>Refresh Inventory Live</li>
+      <li>Review state and confidence</li>
+      <li>Filter rows if needed</li>
+      <li>Select rows for action</li>
+      <li>Validate selected ports</li>
+      <li>Bounce only with supporting evidence</li>
+      <li>Delete only after stale inventory is confirmed</li>
+    </ol>
+  </div>
+
+  <div class="box">
+    <h2>Recommendations</h2>
+    <p><span class="pill state-bounce">Bounce candidate</span> Seen MAC matches this AP's known identity.</p>
+    <p><span class="pill state-replacement">Replacement AP detected</span> Different AP-like device is on old AP port.</p>
+    <p><span class="pill state-newap">New AP needs provisioning</span> AP name looks like AP&lt;MAC&gt;.</p>
+    <p><span class="pill state-ieee">IEEE PD bounce candidate</span> Switch sees generic powered device.</p>
+    <p><span class="pill state-cabling">Check cabling/PoE</span> Port found, but evidence is weak.</p>
+    <p><span class="pill state-find">Find port</span> No reliable port found.</p>
+    <p><span class="pill state-wrong">Wrong device connected</span> Non-matching non-AP-like device is on old AP port.</p>
+    <p><span class="pill state-delete">Delete candidate</span> Stale inventory rule matched.</p>
+    <p><span class="pill state-review">Review</span> Human review needed.</p>
+  </div>
+
+  <div class="big-warning">
+    <h2>Wrong Device Connected = Stop Sign</h2>
+    <p>Do not automatically bounce. Do not automatically delete. Check MAC, IP, DNS, port description, VLAN/config, and physical location.</p>
+  </div>
+
+  <div class="box">
+    <h2>Bounce Behavior</h2>
+    <p>Bounce performs shutdown, waits your selected delay, then no shutdown. After bounce, the tool waits and refreshes Catalyst Center inventory.</p>
+  </div>
+
+  <div class="box">
+    <h2>Delete Safety</h2>
+    <p>Delete removes the inventory record from Catalyst Center only. It does not erase switch config and does not touch the AP directly.</p>
+  </div>
+
+</div>
+{% endblock %}
+
+<!-- v4.0.4: Landing page polish, Ethernet MAC-focused table, port description emphasized. -->
+
+<!-- v5.0.0: project renamed to Catalyst Center Operations Console, top summary tile layout, Recommendation terminology. -->
+
+<!-- v5.0.3: consolidated header/status strip, normal XLSX button, browser title and folder-name rebrand. -->
+
+<!-- v5.1.0: generic shareable release, renamed launcher, generic setup docs. -->

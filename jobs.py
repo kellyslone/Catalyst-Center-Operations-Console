@@ -1,0 +1,221 @@
+"""
+==============================================================================
+Catalyst Center Operations Console (CCOC)
+
+Author:
+    Kelly Slone
+    Associate Director, Network Operations
+
+Email:
+    kelly.slone@marshall.edu
+
+LinkedIn:
+    https://www.linkedin.com/in/kelly-slone-57369484/
+
+Version:
+    1.0.0
+
+License:
+    MIT
+
+Copyright (c) 2026 Kelly Slone
+==============================================================================
+"""
+
+import threading
+import time
+import uuid
+from datetime import datetime
+
+import state
+from config_loader import POST_BOUNCE_REFRESH_WAIT_SECONDS
+from utils import console_log
+
+
+def set_last_action(message):
+    state.LAST_ACTION_SUMMARY = message
+
+
+def log_activity(action, result):
+    state.ACTIVITY_LOG.insert(0, {
+        "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "action": action,
+        "result": result,
+    })
+    del state.ACTIVITY_LOG[100:]
+    console_log(f"{action}: {result}")
+
+
+def create_job(title, reload_dashboard=True):
+    job_id = str(uuid.uuid4())[:8]
+    with state.JOBS_LOCK:
+        state.JOBS[job_id] = {
+            "id": job_id,
+            "title": title,
+            "status": "queued",
+            "current": "",
+            "percent": 0,
+            "log": [],
+            "results": [],
+            "reload_dashboard": reload_dashboard,
+            "created": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        }
+    return job_id
+
+
+def job_append(job_id, message):
+    console_log(message)
+    if not job_id:
+        return
+    with state.JOBS_LOCK:
+        job = state.JOBS.get(job_id)
+        if job:
+            stamp = datetime.now().strftime("%H:%M:%S")
+            job["log"].append(f"[{stamp}] {message}")
+            job["current"] = message
+            job["log"] = job["log"][-500:]
+
+
+def job_set(job_id, **kwargs):
+    if not job_id:
+        return
+    with state.JOBS_LOCK:
+        job = state.JOBS.get(job_id)
+        if job:
+            job.update(kwargs)
+
+
+def job_add_result(job_id, target, ok, message):
+    if not job_id:
+        return
+    with state.JOBS_LOCK:
+        job = state.JOBS.get(job_id)
+        if job:
+            job["results"].append({"target": target, "ok": ok, "message": message})
+
+
+def find_rows_by_keys(keys):
+    wanted = set(keys)
+    return [row for row in state.DEVICE_ROWS if row.get("Device Key") in wanted]
+
+
+def validation_result_message(row):
+    from classification import recommendation
+
+    return (
+        f"State: {recommendation(row)}\n"
+        f"Confidence: {row.get('Confidence', '')}%\n"
+        f"Summary: {row.get('Engineering Summary', '')}\n"
+        f"Validation: {row.get('Validation Notes', '')}\n"
+        f"Switch: {row.get('Connected Switch', '')}\n"
+        f"Port: {row.get('Connected Port', '')}\n"
+        f"Description: {row.get('Port Description', '')}\n"
+        f"Config: {row.get('Switchport Config Summary', '')}\n"
+        f"Status: {row.get('Port Status', '')}\n"
+        f"PoE: {row.get('PoE Status', '')}\n"
+        f"PoE Device: {row.get('PoE Device', '')}\n"
+        f"Speed: {row.get('Port Speed', '')}\n"
+        f"Ethernet MAC: {row.get('Ethernet MAC', '')}\n"
+        f"Base Radio MAC: {row.get('Base Radio MAC', '')}\n"
+        f"Known AP MACs: {row.get('Known AP MACs', '')}\n"
+        f"Seen MAC: {row.get('Seen MAC', '')}\n"
+        f"MAC Match: {row.get('MAC Match', '')}\n"
+        f"MAC Match Reason: {row.get('MAC Match Reason', '')}\n"
+        f"Current Device: {row.get('Current Device Name', '')}\n"
+        f"Current Platform: {row.get('Current Device Platform', '')}\n"
+        f"Seen IP: {row.get('Seen IP', '')}\n"
+        f"DNS: {row.get('Seen DNS', '')}"
+    )
+
+
+def run_refresh_job(job_id):
+    from catcenter import refresh_inventory
+
+    try:
+        refresh_inventory(job_id=job_id)
+    except Exception as exc:
+        job_append(job_id, f"Refresh failed: {exc}")
+        job_set(job_id, status="failed", current=f"Refresh failed: {exc}")
+
+
+def run_validation_job(job_id, keys):
+    from switchops import validate_switchport
+
+    selected = find_rows_by_keys(keys)
+    total = len(selected)
+    job_set(job_id, status="running", percent=0)
+    job_append(job_id, f"Starting validation for {total} selected APs")
+
+    if total == 0:
+        job_set(job_id, status="complete", percent=100, current="No APs selected.")
+        return
+
+    for index, row in enumerate(selected, start=1):
+        job_set(job_id, percent=int(((index - 1) / total) * 100))
+        validate_switchport(row, job_id=job_id, index=index, total=total)
+        ok = "failed" not in row.get("Validation Notes", "").lower()
+        job_add_result(job_id, row["Hostname"], ok, validation_result_message(row))
+        job_set(job_id, percent=int((index / total) * 100))
+
+    message = f"Validated {total} selected AP ports."
+    set_last_action(message)
+    log_activity("Validate Selected Ports", message)
+    job_set(job_id, status="complete", percent=100, current="Validation complete.")
+
+
+def run_bounce_job(job_id, keys, delay_seconds):
+    from catcenter import refresh_inventory
+    from switchops import bounce_switchport
+
+    selected = find_rows_by_keys(keys)
+    total = len(selected)
+    job_set(job_id, status="running", percent=0)
+    job_append(job_id, f"Starting port bounce for {total} selected APs. Delay={delay_seconds}s.")
+
+    if total == 0:
+        job_set(job_id, status="complete", percent=100, current="No APs selected.")
+        return
+
+    for index, row in enumerate(selected, start=1):
+        job_set(job_id, percent=int(((index - 1) / total) * 70))
+        ok, message = bounce_switchport(row, delay_seconds=delay_seconds, job_id=job_id, index=index, total=total)
+        job_add_result(job_id, f"{row['Connected Switch']} {row['Connected Port']} / {row['Hostname']}", ok, message)
+
+    job_append(job_id, f"Waiting {POST_BOUNCE_REFRESH_WAIT_SECONDS} seconds before refreshing Catalyst Center inventory...")
+    time.sleep(POST_BOUNCE_REFRESH_WAIT_SECONDS)
+
+    job_append(job_id, "Refreshing inventory after bounce to check recovery...")
+    refresh_inventory(job_id=job_id)
+
+    final = f"Bounced {total} selected ports and refreshed Catalyst Center inventory."
+    set_last_action(final)
+    log_activity("Bounce Selected Ports", final)
+    job_set(job_id, status="complete", percent=100, current="Bounce workflow complete.")
+
+
+def run_delete_job(job_id, keys):
+    from catcenter import delete_device
+
+    selected = find_rows_by_keys(keys)
+    total = len(selected)
+    job_set(job_id, status="running", percent=0)
+    job_append(job_id, f"Starting Catalyst Center delete for {total} selected APs")
+
+    if total == 0:
+        job_set(job_id, status="complete", percent=100, current="No APs selected.")
+        return
+
+    for index, row in enumerate(selected, start=1):
+        job_set(job_id, percent=int(((index - 1) / total) * 100))
+        result = delete_device(row, job_id=job_id, index=index, total=total)
+        job_add_result(job_id, result["target"], result["ok"], result["message"])
+        job_set(job_id, percent=int((index / total) * 100))
+
+    final = f"Submitted delete for {total} selected AP records."
+    set_last_action(final)
+    log_activity("Delete Selected Devices", final)
+    job_set(job_id, status="complete", percent=100, current="Delete workflow complete.")
+
+
+def run_thread(target, *args):
+    threading.Thread(target=target, args=args, daemon=True).start()

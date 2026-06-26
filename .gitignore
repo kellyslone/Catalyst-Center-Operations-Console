@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS/editor
+.DS_Store
+.vscode/
+.idea/
+
+# Generated output
+Results/*
+!Results/.gitkeep
+Logs/*
+!Logs/.gitkeep
+Input_Files/*
+!Input_Files/.gitkeep
