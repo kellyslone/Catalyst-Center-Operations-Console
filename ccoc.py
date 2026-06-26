@@ -58,7 +58,7 @@ import getpass
 import sys
 
 import urllib3
-from flask import Flask, jsonify, redirect, render_template, request, url_for
+from flask import Flask, jsonify, redirect, render_template, request, url_for, send_file
 
 import state
 from catcenter import authenticate_all
@@ -72,6 +72,7 @@ from jobs import (
     run_thread,
     run_validation_job,
     run_access_layer_health_refresh_job,
+    run_access_layer_health_diagnostics_job,
 )
 from utils import console_log
 from xlsx import export_excel
@@ -283,7 +284,11 @@ def export_access_layer_health():
 
     state.ACCESS_LAYER_LAST_EXPORT_FILE = str(output_file)
 
-    return redirect(url_for("access_layer_health"))
+    return send_file(
+        output_file,
+        as_attachment=True,
+        download_name=output_file.name,
+    )
 
 
 @app.route("/help")
@@ -345,6 +350,23 @@ def start_delete_job():
 
     job_id = create_job("Delete Selected Devices", reload_dashboard=True)
     run_thread(run_delete_job, job_id, keys)
+    return jsonify({"ok": True, "job_id": job_id})
+
+
+@app.route("/start-access-layer-health-diagnostics-job", methods=["POST"])
+def start_access_layer_health_diagnostics_job():
+    if not state.CAT_USERNAME or not state.CAT_PASSWORD:
+        return jsonify({"ok": False, "error": "Not authenticated."})
+
+    data = request.get_json(silent=True) or {}
+    target_keys = data.get("target_keys", [])
+
+    if not target_keys:
+        return jsonify({"ok": False, "error": "No targets selected."})
+
+    job_id = create_job("Access Layer Diagnostics/TDR", reload_dashboard=False)
+    run_thread(run_access_layer_health_diagnostics_job, job_id, target_keys)
+
     return jsonify({"ok": True, "job_id": job_id})
 
 
