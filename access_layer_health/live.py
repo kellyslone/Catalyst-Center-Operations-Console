@@ -196,9 +196,15 @@ def collect_access_layer_health(
     username: str,
     password: str,
     max_workers: int | None = None,
+    job_id: str | None = None,
 ) -> dict[str, Any]:
+    from jobs import job_append, job_set
+
     switches = build_reachable_switch_list(username, password)
     workers = max_workers or MAX_WORKERS or 10
+
+    job_append(job_id, f"Reachable switches found: {len(switches)}")
+    job_append(job_id, f"Using max workers: {workers}")
 
     ap_rows: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
@@ -209,13 +215,21 @@ def collect_access_layer_health(
             for switch in switches
         ]
 
-        for future in as_completed(futures):
+        total = len(futures)
+
+        for index, future in enumerate(as_completed(futures), start=1):
             result = future.result()
+            switch_name = result.get("switch", {}).get("hostname", "unknown switch")
 
             if result.get("failure"):
                 failures.append(result["failure"])
+                job_append(job_id, f"[{index}/{total}] {switch_name}: failed")
+            else:
+                count = len(result.get("rows", []))
+                job_append(job_id, f"[{index}/{total}] {switch_name}: {count} AP ports")
+                ap_rows.extend(result.get("rows", []))
 
-            ap_rows.extend(result.get("rows", []))
+            job_set(job_id, percent=int((index / total) * 95) if total else 95)
 
     return {
         "switches": switches,

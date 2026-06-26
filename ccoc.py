@@ -71,6 +71,7 @@ from jobs import (
     run_refresh_job,
     run_thread,
     run_validation_job,
+    run_access_layer_health_refresh_job,
 )
 from utils import console_log
 from xlsx import export_excel
@@ -260,22 +261,15 @@ def access_layer_health():
     )
 
 
-@app.route("/access-layer-health/refresh", methods=["POST"])
-def refresh_access_layer_health():
+@app.route("/start-access-layer-health-refresh-job", methods=["POST"])
+def start_access_layer_health_refresh_job():
     if not state.CAT_USERNAME or not state.CAT_PASSWORD:
-        return redirect(url_for("dashboard"))
+        return jsonify({"ok": False, "error": "Not authenticated."})
 
-    result = collect_access_layer_health(
-        username=state.CAT_USERNAME,
-        password=state.CAT_PASSWORD,
-    )
+    job_id = create_job("Access Layer Health Refresh", reload_dashboard=False)
+    run_thread(run_access_layer_health_refresh_job, job_id)
 
-    state.ACCESS_LAYER_ROWS = result.get("ap_rows", [])
-    state.ACCESS_LAYER_FAILURES = result.get("failures", [])
-    state.ACCESS_LAYER_DIAGNOSTICS = []
-    state.ACCESS_LAYER_LAST_REFRESH_TIME = __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
-    return redirect(url_for("access_layer_health"))
+    return jsonify({"ok": True, "job_id": job_id})
 
 
 @app.route("/access-layer-health/export")

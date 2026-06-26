@@ -1,6 +1,9 @@
 {% extends "base.html" %}
+{% block head %}
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% endblock %}
 {% block body %}
-<div class="container">
+<div class="container" data-access-layer-rows="{{ summary.total_aps }}">
   <div class="status-strip">
     <div>
       <div class="eyebrow">Access Layer Health</div>
@@ -18,27 +21,40 @@
   </div>
 
   <div class="toolbar">
-    <form method="post" action="{{ url_for('refresh_access_layer_health') }}">
-      <button type="submit">Refresh Access Layer Health</button>
-    </form>
+    <button onclick="startAccessLayerRefresh()">Refresh Access Layer Health</button>
     <a class="button secondary" href="{{ url_for('export_access_layer_health') }}">Export XLSX</a>
     <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
     <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
+  </div>
+
+
+  <div id="inlineJobPanel" class="box" style="display:none;">
+    <h3 id="jobPanelTitle">Action Status</h3>
+    <div>Status: <span id="jobStatus">idle</span></div>
+    <div>Current: <span id="jobCurrent"></span></div>
+    <div class="progress-shell"><div id="progressBar" class="progress-bar"></div></div>
+    <div>Progress: <span id="jobPercent">0%</span></div>
+    <h3>Live Job Log</h3>
+    <div id="jobLog" class="job-log"></div>
+    <h3>Action Results</h3>
+    <div class="table-wrap">
+      <table><thead><tr><th>Target</th><th>Status</th><th>Message</th></tr></thead><tbody id="resultsBody"></tbody></table>
+    </div>
   </div>
 
   {% if last_export %}
   <div class="box">Last XLSX export: <span class="mono">{{ last_export }}</span></div>
   {% endif %}
 
-  <div class="module-grid">
-    <div class="module-card"><div class="module-title">{{ summary.passed }}</div><div class="module-desc">Passed</div></div>
-    <div class="module-card"><div class="module-title">{{ summary.ap_suspected }}</div><div class="module-desc">AP Suspected</div></div>
-    <div class="module-card"><div class="module-title">{{ summary.below_1g }}</div><div class="module-desc">Below 1G</div></div>
-    <div class="module-card"><div class="module-title">{{ summary.cable_path }}</div><div class="module-desc">Cable/Path</div></div>
-    <div class="module-card"><div class="module-title">{{ summary.port_bottleneck }}</div><div class="module-desc">Port Bottleneck</div></div>
-    <div class="module-card"><div class="module-title">{{ summary.unknown }}</div><div class="module-desc">Unknown</div></div>
-    <div class="module-card"><div class="module-title">{{ summary.switch_failures }}</div><div class="module-desc">Switch Failures</div></div>
-    <div class="module-card"><div class="module-title">{{ summary.interactive_targets }}</div><div class="module-desc">Interactive Targets</div></div>
+  <div class="metric-grid">
+    <div class="metric-card"><div class="metric-value">{{ summary.passed }}</div><div class="metric-label">Passed</div></div>
+    <div class="metric-card attention"><div class="metric-value">{{ summary.ap_suspected }}</div><div class="metric-label">AP Suspected</div></div>
+    <div class="metric-card critical"><div class="metric-value">{{ summary.below_1g }}</div><div class="metric-label">Below 1G</div></div>
+    <div class="metric-card warning"><div class="metric-value">{{ summary.cable_path }}</div><div class="metric-label">Cable/Path</div></div>
+    <div class="metric-card warning"><div class="metric-value">{{ summary.port_bottleneck }}</div><div class="metric-label">Port Bottleneck</div></div>
+    <div class="metric-card"><div class="metric-value">{{ summary.unknown }}</div><div class="metric-label">Unknown</div></div>
+    <div class="metric-card"><div class="metric-value">{{ summary.switch_failures }}</div><div class="metric-label">Switch Failures</div></div>
+    <div class="metric-card attention"><div class="metric-value">{{ summary.interactive_targets }}</div><div class="metric-label">Interactive Targets</div></div>
   </div>
 
   <details class="box" open>

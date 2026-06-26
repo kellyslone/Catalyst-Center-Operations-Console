@@ -908,3 +908,44 @@ tr:hover{background:rgba(0,172,62,.09)}
 /* CCOC public v1 RC theme */
 .mini-logo { width: 74px !important; }
 .mini-logo .mu, .logo .mu { font-size: 18px !important; letter-spacing: .02em; }
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.metric-card {
+  background: rgba(7, 18, 14, 0.92);
+  border: 1px solid rgba(0, 191, 99, 0.28);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: inset 0 0 24px rgba(0, 191, 99, 0.05);
+}
+
+.metric-value {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.metric-label {
+  margin-top: 8px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: rgba(255,255,255,.68);
+}
+
+.metric-card.attention {
+  border-color: rgba(255, 193, 7, .55);
+}
+
+.metric-card.warning {
+  border-color: rgba(255, 152, 0, .55);
+}
+
+.metric-card.critical {
+  border-color: rgba(255, 68, 68, .75);
+}

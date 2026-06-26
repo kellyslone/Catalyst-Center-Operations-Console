@@ -219,3 +219,43 @@ def run_delete_job(job_id, keys):
 
 def run_thread(target, *args):
     threading.Thread(target=target, args=args, daemon=True).start()
+
+
+def run_access_layer_health_refresh_job(job_id):
+    """
+    Run Access Layer Health collection as a background job.
+
+    Uses existing in-memory Catalyst Center credentials from CCOC startup.
+    """
+    from access_layer_health.live import collect_access_layer_health
+    from access_layer_health.analyzer import build_summary
+
+    try:
+        job_set(job_id, status="running", percent=0)
+        job_append(job_id, "Starting Access Layer Health refresh...")
+        job_append(job_id, "Discovering reachable switches from Catalyst Center...")
+
+        result = collect_access_layer_health(
+            username=state.CAT_USERNAME,
+            password=state.CAT_PASSWORD,
+            job_id=job_id,
+        )
+
+        state.ACCESS_LAYER_ROWS = result.get("ap_rows", [])
+        state.ACCESS_LAYER_FAILURES = result.get("failures", [])
+        state.ACCESS_LAYER_DIAGNOSTICS = []
+        state.ACCESS_LAYER_LAST_REFRESH_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+        summary = build_summary(state.ACCESS_LAYER_ROWS, state.ACCESS_LAYER_FAILURES)
+
+        job_append(job_id, f"Access Layer Health refresh complete.")
+        job_append(job_id, f"APs checked: {summary['total_aps']}")
+        job_append(job_id, f"AP suspected: {summary['ap_suspected']}")
+        job_append(job_id, f"Below 1G: {summary['below_1g']}")
+        job_append(job_id, f"Switch failures: {summary['switch_failures']}")
+
+        job_set(job_id, status="complete", percent=100, current="Access Layer Health refresh complete.")
+
+    except Exception as exc:
+        job_append(job_id, f"Access Layer Health refresh failed: {exc}")
+        job_set(job_id, status="failed", percent=100, current=f"Refresh failed: {exc}")

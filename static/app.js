@@ -1,4 +1,5 @@
 let currentJobId=null;
+let currentJobRedirect=null;
 let autoRefreshStarted=false;
 
 function selectedKeys(){
@@ -75,7 +76,8 @@ function showJobPanel(title){
   document.getElementById("resultsBody").innerHTML="";
   document.getElementById("inlineJobPanel").scrollIntoView({behavior:"smooth",block:"center"});
 }
-async function startJob(endpoint,payload,title){
+async function startJob(endpoint,payload,title,redirectUrl=null){
+  currentJobRedirect=redirectUrl;
   showJobPanel(title);
   disableActionButtons(true);
   try{
@@ -121,7 +123,11 @@ async function pollJob(){
 
   if(data.status==="complete"||data.status==="failed"){
     disableActionButtons(false);
-    if(data.reload_dashboard) setTimeout(()=>window.location.href="/",1200);
+    if(currentJobRedirect && data.status==="complete"){
+      setTimeout(()=>window.location.href=currentJobRedirect,1200);
+    } else if(data.reload_dashboard) {
+      setTimeout(()=>window.location.href="/",1200);
+    }
     return;
   }
   setTimeout(pollJob,1000);
@@ -183,5 +189,27 @@ window.addEventListener("DOMContentLoaded",()=>{
     sessionStorage.setItem(autoKey,"1");
     disableActionButtons(true);
     startRefresh();
+  }
+});
+
+function startAccessLayerRefresh(){
+  startJob(
+    "/start-access-layer-health-refresh-job",
+    {},
+    "Access Layer Health Refresh",
+    "/access-layer-health"
+  );
+}
+
+window.addEventListener("DOMContentLoaded",()=>{
+  const accessLayerHost=document.querySelector("[data-access-layer-rows]");
+  if(!accessLayerHost) return;
+
+  const rows=Number(accessLayerHost.dataset.accessLayerRows || "0");
+  const autoKey="ccocAccessLayerInitialRefreshDone_v110";
+
+  if(rows===0 && sessionStorage.getItem(autoKey)!=="1"){
+    sessionStorage.setItem(autoKey,"1");
+    startAccessLayerRefresh();
   }
 });
