@@ -17,3 +17,6 @@ Logs/*
 !Logs/.gitkeep
 Input_Files/*
 !Input_Files/.gitkeep
+
+# Local developer configuration
+config.local.py

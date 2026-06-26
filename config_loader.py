@@ -1,25 +1,44 @@
 """
-Configuration loader for Catalyst Center Operations Console (CCOC).
+==============================================================================
+Catalyst Center Operations Console (CCOC)
+
+Module:
+    Configuration Loader
+
+Description:
+    Loads public default configuration from config.py and optionally applies
+    private local overrides from config.local.py.
+
+Author:
+    Kelly Slone
+    Associate Director, Network Operations
+
+Email:
+    kelly.slone@marshall.edu
+
+LinkedIn:
+    https://www.linkedin.com/in/kelly-slone-57369484/
+
+Version:
+    1.1.0-dev
+
+License:
+    MIT
+==============================================================================
 """
 
 from pathlib import Path
-
-CONFIG_PATH = Path(__file__).resolve().parent / "config.py"
-
-if not CONFIG_PATH.exists():
-    print()
-    print("=" * 79)
-    print("Configuration file missing")
-    print("=" * 79)
-    print("config.py was not found. Copy config.example.py to config.py and edit it:")
-    print()
-    print("    cp config.example.py config.py")
-    print()
-    print("Then set CAT_CENTERS and run again:")
-    print()
-    print("    python ccoc.py")
-    print("=" * 79)
-    print()
-    raise SystemExit(2)
+import importlib.util
 
 from config import *  # noqa: F401,F403
+
+LOCAL_CONFIG = Path(__file__).resolve().parent / "config.local.py"
+
+if LOCAL_CONFIG.exists():
+    spec = importlib.util.spec_from_file_location("config_local", LOCAL_CONFIG)
+    config_local = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(config_local)
+
+    for name in dir(config_local):
+        if name.isupper():
+            globals()[name] = getattr(config_local, name)

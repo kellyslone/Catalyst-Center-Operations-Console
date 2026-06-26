@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="container">
+  <div class="status-strip">
+    <div>
+      <div class="eyebrow">Access Layer Health</div>
+      <div class="status-title">AP speed validation, interface diagnostics, and AP-side troubleshooting.</div>
+      <p>XLSX reporting will include all findings. Interactive diagnostics will focus only on AP-suspected issues.</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>v1.1 Module Scaffold</h3>
+    <p>This module will adapt the existing AP speed/CDP/TDR audit workflow into CCOC.</p>
+    <ul>
+      <li>Report all AP speed findings in XLSX.</li>
+      <li>Focus UI actions on suspected AP-side speed issues.</li>
+      <li>Run interface error checks and TDR only for AP-suspected issues.</li>
+      <li>Report suspected cabling, port bottleneck, and unknown cases without default action buttons.</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

@@ -1,165 +1,38 @@
 {% extends "base.html" %}
-{% block head %}
-<script src="{{ url_for('static', filename='app.js') }}"></script>
-{% endblock %}
 {% block body %}
-<div class="container" data-has-rows="{{ total }}">
+<div class="container">
   <div class="status-strip">
     <div>
-      <div class="eyebrow">Network Operations Dashboard</div>
-      <div class="status-title">Catalyst Center recovery workspace for AP validation, switchport evidence, guarded bounce/delete, and cleanup reporting.</div>
-    </div>
-    <div class="status-metric">
-      <div class="status-number">{{ total }}</div>
-      <div class="status-label">Unreachable APs</div>
-    </div>
-    <div class="status-refresh">
-      <div class="small">Last Refresh</div>
-      <strong>{{ last_refresh or "Never" }}</strong>
+      <div class="eyebrow">Operations Dashboard</div>
+      <div class="status-title">Catalyst Center Operations Console</div>
+      <p>Find it. Verify it. Recover it.</p>
     </div>
   </div>
 
-<h2>{{ project_name }}</h2>
-      <p>{{ project_tagline }}</p>
-      <div class="console-scope"></div>
-</div>
-    <div class="hero-score">
-      <div class="hero-score-value">{{ total }}</div>
-      <div class="hero-score-label">Unreachable APs</div>
-    </div>
-  </div>
-  <div class="toolbar">
-    <button onclick="startRefresh()">Refresh Inventory Live</button>
-    <a class="button secondary" href="{{ url_for('help_page') }}" target="_blank">Help / README</a>
-    <button onclick="exportXlsx()" class="secondary">Export XLSX</button>
-    <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
-  </div>
+  <div class="module-grid">
+    <a class="module-card" href="{{ url_for('device_recovery') }}">
+      <div class="module-title">Device Recovery</div>
+      <div class="module-desc">Recover unreachable APs using Catalyst Center inventory, switchport evidence, validation, guarded bounce, and cleanup reporting.</div>
+      <div class="module-metric">{{ total }} unreachable APs</div>
+    </a>
 
-  <div class="toolbar selection-toolbar">
-    <div class="section-label">Recovery Actions</div>
-    <div class="section-help">These buttons check boxes for rows you may validate, bounce, or delete.</div>
-    <button class="secondary" onclick="clearSelection()">Clear Selection</button>
-    <label><input type="checkbox" onclick="toggleAll(this)"> Select All Visible</label>
-    {% for state, css, icon, short in state_buttons %}
-      <button class="{{ css }} action-chip" onclick="selectState('{{ state }}')">
-        <span>{{ icon }}</span><span>{{ short }}</span><span class="count" data-count-state="{{ state }}">{{ state_counts.get(state, 0) }}</span>
-      </button>
-    {% endfor %}
-    <span class="selected-badge">Selected: <strong id="selectedCount">0</strong></span>
-    <span class="small" id="selectionFlash" style="transition:opacity .3s;opacity:.75;"></span>
-  </div>
+    <a class="module-card" href="{{ url_for('access_layer_health') }}">
+      <div class="module-title">Access Layer Health</div>
+      <div class="module-desc">Validate AP negotiated speed, expected uplink capability, switchport health, interface errors, and AP-side diagnostics.</div>
+      <div class="module-metric">v1.1 development</div>
+    </a>
 
-  <div class="toolbar filter-toolbar">
-    <div class="section-label">Recovery Views</div>
-    <div class="section-help">These buttons only show/hide rows. They do not select anything.</div>
-    <button class="view-chip show-all" onclick="filterState('ALL')"><span class="chip-icon">◎</span><span>Show All</span><span class="count" data-count-state="ALL">{{ total }}</span></button>
-    {% for state, css, icon, short in state_buttons %}
-      <button class="{{ css }} view-chip" onclick="filterState('{{ state }}')">
-        <span>{{ icon }}</span><span>{{ short }}</span><span class="count" data-count-state="{{ state }}">{{ state_counts.get(state, 0) }}</span>
-      </button>
-    {% endfor %}
-  </div>
+    <a class="module-card disabled" href="#">
+      <div class="module-title">Wireless Hardware</div>
+      <div class="module-desc">AP lifecycle, model visibility, Wi-Fi generation reporting, and refresh planning.</div>
+      <div class="module-metric">Coming soon</div>
+    </a>
 
-  <div id="inlineJobPanel" class="box" style="display:none;">
-    <h3 id="jobPanelTitle">Action Status</h3>
-    <div>Status: <span id="jobStatus">idle</span></div>
-    <div>Current: <span id="jobCurrent"></span></div>
-    <div class="progress-shell"><div id="progressBar" class="progress-bar"></div></div>
-    <div>Progress: <span id="jobPercent">0%</span></div>
-    <h3>Live Job Log</h3>
-    <div id="jobLog" class="job-log"></div>
-    <h3>Action Results</h3>
-    <div class="table-wrap">
-      <table><thead><tr><th>Target</th><th>Status</th><th>Message</th></tr></thead><tbody id="resultsBody"></tbody></table>
-    </div>
-  </div>
-
-  <details class="box" open>
-    <summary><strong>Recommendation Recommendation Guide</strong></summary>
-    <div class="help-grid" style="margin-top:10px;">
-      <div class="help-item"><span class="pill state-bounce">Bounce candidate</span><br>Seen switch MAC matches one of this AP's known identity MACs.</div>
-      <div class="help-item"><span class="pill state-replacement">Replacement AP detected</span><br>Seen MAC does not belong to this AP, but maps to another AP-like device.</div>
-      <div class="help-item"><span class="pill state-newap">New AP needs provisioning</span><br>The AP name looks like AP&lt;MAC&gt;. Likely unprovisioned/default name.</div>
-      <div class="help-item"><span class="pill state-ieee">IEEE PD bounce candidate</span><br>Switch sees generic IEEE PD.</div>
-      <div class="help-item"><span class="pill state-find">Find port</span><br>No reliable switchport found.</div>
-      <div class="help-item"><span class="pill state-cabling">Check cabling/PoE</span><br>Port exists, but no useful MAC/PoE proof yet.</div>
-      <div class="help-item"><span class="pill state-wrong">Wrong device connected</span><br>MAC does not match known AP MACs and does not look like a replacement AP.</div>
-      <div class="help-item"><span class="pill state-delete">Delete candidate</span><br>Stale inventory rule matched.</div>
-      <div class="help-item"><span class="pill state-review">Review</span><br>Manual review required.</div>
-    </div>
-  </details>
-
-  {% if last_action %}
-  <div class="box">
-    <h3>Last Action</h3>
-    <div class="mono">{{ last_action }}</div>
-  </div>
-  {% endif %}
-
-  <div class="toolbar">
-    <button class="requires-data" onclick="startValidate()">Validate Selected Ports</button>
-    <button class="requires-data warning" onclick="startBounce()">Bounce Selected Ports</button>
-    <button class="requires-data danger" onclick="startDelete()">Delete Selected Devices</button>
-  </div>
-
-  {% if last_export %}
-  <div class="box">Last XLSX export: <span class="mono">{{ last_export }}</span></div>
-  {% endif %}
-
-  <h3>Model Summary</h3>
-  <div class="table-wrap">
-    <table id="modelTable">
-      <thead><tr><th onclick="sortTable('modelTable',0,this)">Platform / Model</th><th onclick="sortTable('modelTable',1,this)">Count</th></tr></thead>
-      <tbody>{% for model,count in model_summary %}<tr><td>{{ model }}</td><td>{{ count }}</td></tr>{% endfor %}</tbody>
-    </table>
-  </div>
-
-  <h3>Recovery Inventory</h3>
-  <div class="table-wrap">
-    <table id="deviceTable">
-      <thead>
-        <tr>
-          {% for h in table_headers %}
-            <th onclick="sortTable('deviceTable',{{ loop.index0 }},this)">{{ h }}</th>
-          {% endfor %}
-        </tr>
-      </thead>
-      <tbody>
-      {% for row in rows %}
-        {% set row_state = recommendation(row) %}
-        <tr data-state="{{ row_state }}">
-          <td><input type="checkbox" name="device_key" value="{{ row['Device Key'] }}" data-state="{{ row_state }}"></td>
-          <td>{{ state_pill(row_state)|safe }}</td>
-          <td><strong>{{ row["Confidence"] }}%</strong></td>
-          <td>{{ row["Hostname"] }}</td>
-          <td>{{ row["Management IP"] }}</td>
-          <td>{{ row["Platform"] }}</td>
-          <td>{{ row["Last Seen"] }}</td>
-          <td>{{ row["Site"] }}</td>
-          <td>{{ row["Connected Switch"] }}</td>
-          <td>{{ row["Connected Port"] }}</td>
-          <td>{{ row["Port Description"] }}</td>
-          <td>{{ row["Port Status"] }}</td>
-          <td>{{ row["PoE Status"] }}</td>
-          <td>{{ row["PoE Device"] }}</td>
-          <td>{{ row["Port Speed"] }}</td>
-          <td class="mono">{{ row["Ethernet MAC"] }}</td>
-          <td>{{ row["Seen IP"] }}</td>
-          <td>{{ row["Seen DNS"] }}</td>
-          <td>{{ row["Engineering Summary"] }}</td>
-          <td>{{ row["Source CatCenter"] }}</td>
-        </tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-
-  <h3>Activity Log</h3>
-  <div class="table-wrap">
-    <table>
-      <thead><tr><th>Time</th><th>Action</th><th>Result</th></tr></thead>
-      <tbody>{% for item in activity %}<tr><td>{{ item.time }}</td><td>{{ item.action }}</td><td class="mono">{{ item.result }}</td></tr>{% endfor %}</tbody>
-    </table>
+    <a class="module-card" href="{{ url_for('help_page') }}">
+      <div class="module-title">Help / README</div>
+      <div class="module-desc">Configuration, workflows, safety notes, troubleshooting, and project documentation.</div>
+      <div class="module-metric">Documentation</div>
+    </a>
   </div>
 </div>
 {% endblock %}

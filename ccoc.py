@@ -144,8 +144,7 @@ def prompt_credentials():
     return username, password
 
 
-@app.route("/")
-def index():
+def build_device_recovery_context():
     for row in state.DEVICE_ROWS:
         refresh_derived_fields(row)
 
@@ -192,8 +191,7 @@ def index():
         "PoE Device", "Speed", "Ethernet MAC", "Seen IP", "DNS", "Summary", "Source",
     ]
 
-    return render_template(
-        "index.html",
+    return dict(
         script_name=SCRIPT_NAME,
         header_title=APP_DISPLAY_NAME,
         header_subtitle="Find it. Verify it. Recover it.",
@@ -221,6 +219,30 @@ def index():
         state_buttons=state_buttons,
         state_counts=state_counts,
         table_headers=table_headers,
+    )
+
+
+@app.route("/")
+def dashboard():
+    context = build_device_recovery_context()
+    return render_template("index.html", **context)
+
+
+@app.route("/device-recovery")
+def device_recovery():
+    context = build_device_recovery_context()
+    return render_template("device_recovery.html", **context)
+
+
+@app.route("/access-layer-health")
+def access_layer_health():
+    return render_template(
+        "access_layer_health.html",
+        project_name=APP_DISPLAY_NAME,
+        project_tagline=APP_TAGLINE,
+        browser_title=BROWSER_TITLE,
+        organization_name=ORGANIZATION_NAME,
+        app_version=SCRIPT_VERSION,
     )
 
 
