@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="container">
+  {% include "module_nav.html" %}
+  <div class="status-strip">
+    <div>
+      <div class="eyebrow">Module Help</div>
+      <div class="status-title">AP Uplink Health</div>
+      <p>Analyze • Diagnose • Recover</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Purpose</h3>
+    <p>
+      Use AP Uplink Health to investigate APs that are not negotiating their expected
+      Ethernet uplink speed. The module helps determine whether the likely fault is
+      AP-side negotiation, cabling/path, switchport capability, or unknown.
+    </p>
+  </div>
+
+  <div class="box">
+    <h3>What CCOC Checks</h3>
+    <div class="help-grid">
+      <div class="help-item">✓ Catalyst Center inventory</div>
+      <div class="help-item">✓ AP model capability</div>
+      <div class="help-item">✓ Switch port capability</div>
+      <div class="help-item">✓ CDP AP-to-port mapping</div>
+      <div class="help-item">✓ Negotiated port speed</div>
+      <div class="help-item">✓ Interface error counters</div>
+      <div class="help-item">✓ Cable diagnostics / TDR</div>
+      <div class="help-item">✓ Bounce candidate eligibility</div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Standard Workflow</h3>
+    <pre class="mono">
+Analyze AP Uplinks
+        ↓
+Review AP Suspected
+        ↓
+Run Diagnostics / TDR
+        ↓
+Review Diagnostic Results
+        ↓
+Bounce Candidate?
+   ┌────┴────┐
+  Yes        No
+   ↓         ↓
+Bounce    Field / Cabling / Hardware Review
+   ↓
+Verify Speed
+   ↓
+Export Worklist
+    </pre>
+  </div>
+
+  <div class="box">
+    <h3>Health Buckets / Legend</h3>
+    <div class="legend-grid">
+      <div class="legend-card legend-pass">
+        <div class="legend-title">Passed</div>
+        <div class="legend-desc">Negotiated expected speed. No action required.</div>
+      </div>
+      <div class="legend-card legend-attention">
+        <div class="legend-title">AP Suspected</div>
+        <div class="legend-desc">Below expected speed. Eligible for diagnostics/TDR.</div>
+      </div>
+      <div class="legend-card legend-critical">
+        <div class="legend-title">Below 1G</div>
+        <div class="legend-desc">100 Mbps or 10 Mbps. Treat as physical-layer priority.</div>
+      </div>
+      <div class="legend-card legend-warning">
+        <div class="legend-title">Cable/Path</div>
+        <div class="legend-desc">Likely wiring, patch, jack, or horizontal cable issue.</div>
+      </div>
+      <div class="legend-card legend-warning">
+        <div class="legend-title">Port Bottleneck</div>
+        <div class="legend-desc">Switchport capability limits AP uplink speed.</div>
+      </div>
+      <div class="legend-card legend-neutral">
+        <div class="legend-title">Unknown</div>
+        <div class="legend-desc">Model, CDP, speed, or interface data needs review.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Actions and Guardrails</h3>
+    <p><strong>Run Diagnostics/TDR</strong> collects interface details, interface errors, and cable diagnostics for selected AP Suspected rows.</p>
+    <p><strong>Bounce Selected Candidates</strong> is only intended after diagnostics show interface health passes and TDR passes. The action requires typing <strong>BOUNCE</strong>.</p>
+    <p><strong>Important:</strong> TDR and bounce actions may briefly interrupt selected AP links.</p>
+  </div>
+
+  <div class="box">
+    <h3>Exports</h3>
+    <p><strong>Export Full XLSX</strong> downloads the complete workbook and saves a copy under <span class="mono">Results/</span>. It includes all AP findings, diagnostics, and switch failures.</p>
+    <p><strong>Export Worklist XLSX</strong> downloads a technician-focused worksheet for actionable APs. It includes recommended next steps, assignment, field notes, and resolved columns.</p>
+  </div>
+</div>
+{% endblock %}

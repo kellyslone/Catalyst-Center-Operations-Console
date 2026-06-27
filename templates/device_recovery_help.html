@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="container">
+  {% include "module_nav.html" %}
+
+  <div class="status-strip">
+    <div>
+      <div class="eyebrow">Module Help</div>
+      <div class="status-title">Device Recovery</div>
+      <p>Find • Verify • Recover</p>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Purpose</h3>
+    <p>Use Device Recovery to investigate unreachable APs, find last-known switchport evidence, validate what is currently connected, and perform guarded recovery or cleanup actions.</p>
+  </div>
+
+  <div class="box">
+    <h3>What CCOC Checks</h3>
+    <div class="help-grid">
+      <div class="help-item">✓ Catalyst Center device inventory</div>
+      <div class="help-item">✓ Last-known AP switch and port</div>
+      <div class="help-item">✓ Switchport status</div>
+      <div class="help-item">✓ PoE status</div>
+      <div class="help-item">✓ CDP/neighbor evidence</div>
+      <div class="help-item">✓ MAC address matching</div>
+      <div class="help-item">✓ Replacement AP indicators</div>
+      <div class="help-item">✓ Stale inventory candidates</div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Recommended Workflow</h3>
+    <pre class="mono">Refresh Inventory
+        ↓
+Review Recommendation Buckets
+        ↓
+Validate Selected Ports
+        ↓
+Review Evidence
+        ↓
+Bounce / Provision / Delete only when confirmed
+        ↓
+Export XLSX</pre>
+  </div>
+
+  <div class="box">
+    <h3>Recommendation Buckets / Legend</h3>
+    <div class="legend-grid">
+      <div class="legend-card legend-pass">
+        <div class="legend-title">Bounce</div>
+        <div class="legend-desc">Seen switchport evidence matches the AP identity. Bounce may recover the AP.</div>
+      </div>
+      <div class="legend-card legend-attention">
+        <div class="legend-title">Replacement</div>
+        <div class="legend-desc">Different AP-like device appears on the old AP port.</div>
+      </div>
+      <div class="legend-card legend-attention">
+        <div class="legend-title">Provision</div>
+        <div class="legend-desc">AP-like default name detected. Likely needs provisioning or rename.</div>
+      </div>
+      <div class="legend-card legend-warning">
+        <div class="legend-title">Cabling/PoE</div>
+        <div class="legend-desc">Port found, but current evidence does not confirm a safe AP recovery action.</div>
+      </div>
+      <div class="legend-card legend-info">
+        <div class="legend-title">Find Port</div>
+        <div class="legend-desc">No reliable switchport evidence found yet.</div>
+      </div>
+      <div class="legend-card legend-critical">
+        <div class="legend-title">Wrong Device</div>
+        <div class="legend-desc">Non-AP-like device appears on the old AP port. Do not bounce blindly.</div>
+      </div>
+      <div class="legend-card legend-warning">
+        <div class="legend-title">Delete</div>
+        <div class="legend-desc">Stale Catalyst Center inventory record candidate.</div>
+      </div>
+      <div class="legend-card legend-neutral">
+        <div class="legend-title">Review</div>
+        <div class="legend-desc">Human review required before action.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="box">
+    <h3>Actions and Guardrails</h3>
+    <p><strong>Validate Selected Ports</strong> should be run before disruptive actions.</p>
+    <p><strong>Bounce Selected Ports</strong> requires confirmation and should only be used when evidence supports recovery.</p>
+    <p><strong>Delete Selected Devices</strong> removes stale Catalyst Center records and requires confirmation.</p>
+  </div>
+
+  <div class="box">
+    <h3>Export</h3>
+    <p><strong>Export XLSX</strong> downloads the Device Recovery workbook for review, documentation, or handoff.</p>
+  </div>
+</div>
+{% endblock %}
