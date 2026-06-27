@@ -3,7 +3,7 @@
 Catalyst Center Operations Console (CCOC)
 
 Module:
-    Access Layer Health - Models and Speed Logic
+    AP Uplink Health - Models and Speed Logic
 
 Description:
     AP model normalization, Wi-Fi generation classification, AP maximum uplink

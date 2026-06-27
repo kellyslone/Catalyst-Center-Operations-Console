@@ -23,15 +23,12 @@
       <p>{{ project_tagline }}</p>
       <div class="console-scope"></div>
 </div>
-    <div class="hero-score">
-      <div class="hero-score-value">{{ total }}</div>
-      <div class="hero-score-label">Unreachable APs</div>
-    </div>
-  </div>
   <div class="toolbar">
-    <button onclick="startRefresh()">Refresh Inventory Live</button>
-    <a class="button secondary" href="{{ url_for('help_page') }}" target="_blank">Help / README</a>
-    <button onclick="exportXlsx()" class="secondary">Export XLSX</button>
+    <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
+    <button onclick="startRefresh()">Analyze</button>
+    <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a class="button secondary" href="{{ url_for('device_recovery_help') }}" target="_blank">Help</a>
+    <button onclick="exportXlsx()" class="secondary">Export</button>
     <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
   </div>
 
@@ -75,7 +72,7 @@
   </div>
 
   <details class="box" open>
-    <summary><strong>Recommendation Recommendation Guide</strong></summary>
+    <summary><strong>Recommendation Guide</strong></summary>
     <div class="help-grid" style="margin-top:10px;">
       <div class="help-item"><span class="pill state-bounce">Bounce candidate</span><br>Seen switch MAC matches one of this AP's known identity MACs.</div>
       <div class="help-item"><span class="pill state-replacement">Replacement AP detected</span><br>Seen MAC does not belong to this AP, but maps to another AP-like device.</div>

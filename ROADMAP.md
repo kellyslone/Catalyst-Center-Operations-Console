@@ -10,7 +10,7 @@ Initial public release.
 - Guarded recovery actions
 - XLSX export
 
-## v1.1.0 - Access Layer Health
+## v1.1.0 - AP Uplink Health
 
 Planned focus:
 

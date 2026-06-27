@@ -192,49 +192,49 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
 });
 
-function startAccessLayerRefresh(){
+function startApUplinkRefresh(){
   startJob(
-    "/start-access-layer-health-refresh-job",
+    "/start-ap-uplink-health-refresh-job",
     {},
-    "Access Layer Health Refresh",
-    "/access-layer-health"
+    "AP Uplink Health Refresh",
+    "/ap-uplink-health"
   );
 }
 
 window.addEventListener("DOMContentLoaded",()=>{
-  const accessLayerHost=document.querySelector("[data-access-layer-rows]");
-  if(!accessLayerHost) return;
+  const apUplinkHost=document.querySelector("[data-access-layer-rows]");
+  if(!apUplinkHost) return;
 
-  const rows=Number(accessLayerHost.dataset.accessLayerRows || "0");
-  const lastRefresh=accessLayerHost.dataset.accessLayerLastRefresh || "";
+  const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
+  const lastRefresh=apUplinkHost.dataset.apUplinkLastRefresh || "";
 
   if(rows===0 && !lastRefresh){
-    startAccessLayerRefresh();
+    startApUplinkRefresh();
   }
 });
 
-function accessLayerSelectedTargets(){
+function apUplinkSelectedTargets(){
   return Array.from(document.querySelectorAll('input[name="access_layer_target"]:checked')).map(cb=>cb.value);
 }
 
-function updateAccessLayerSelectedCount(){
-  const el=document.getElementById("accessLayerSelectedCount");
-  if(el) el.innerText=accessLayerSelectedTargets().length;
+function updateApUplinkSelectedCount(){
+  const el=document.getElementById("apUplinkSelectedCount");
+  if(el) el.innerText=apUplinkSelectedTargets().length;
 }
 
-function selectAccessLayerApSuspected(){
+function selectApUplinkApSuspected(){
   document.querySelectorAll('input[name="access_layer_target"]').forEach(cb=>{
     cb.checked = cb.dataset.bucket === "AP Suspected";
   });
-  updateAccessLayerSelectedCount();
+  updateApUplinkSelectedCount();
 }
 
-function clearAccessLayerSelection(){
+function clearApUplinkSelection(){
   document.querySelectorAll('input[name="access_layer_target"]').forEach(cb=>cb.checked=false);
-  updateAccessLayerSelectedCount();
+  updateApUplinkSelectedCount();
 }
 
-function applyAccessLayerColumnFilters(){
+function applyApUplinkColumnFilters(){
   const table=document.getElementById("deviceTable");
   if(!table) return;
 
@@ -257,8 +257,8 @@ function applyAccessLayerColumnFilters(){
   });
 }
 
-function startAccessLayerDiagnostics(){
-  const targets=accessLayerSelectedTargets();
+function startApUplinkDiagnostics(){
+  const targets=apUplinkSelectedTargets();
   if(targets.length===0) return alert("Select at least one AP Suspected target.");
 
   const confirmText=prompt(
@@ -268,18 +268,18 @@ function startAccessLayerDiagnostics(){
   if(confirmText!=="TDR") return alert("No action taken.");
 
   startJob(
-    "/start-access-layer-health-diagnostics-job",
+    "/start-ap-uplink-health-diagnostics-job",
     {target_keys: targets},
-    "Access Layer Diagnostics/TDR",
-    "/access-layer-health"
+    "AP Uplink Diagnostics/TDR",
+    "/ap-uplink-health"
   );
 }
 
 window.addEventListener("DOMContentLoaded",()=>{
-  updateAccessLayerSelectedCount();
+  updateApUplinkSelectedCount();
 });
 
-function filterAccessLayerBucket(bucket){
+function filterApUplinkBucket(bucket){
   document.querySelectorAll("#deviceTable tbody tr").forEach(row=>{
     const rowBucket=row.dataset.bucket || "";
     row.style.display=(bucket==="ALL" || rowBucket===bucket) ? "" : "none";
@@ -287,26 +287,26 @@ function filterAccessLayerBucket(bucket){
 }
 
 window.addEventListener("DOMContentLoaded",()=>{
-  const accessLayerHost=document.querySelector("[data-access-layer-rows]");
-  if(!accessLayerHost) return;
+  const apUplinkHost=document.querySelector("[data-access-layer-rows]");
+  if(!apUplinkHost) return;
 
-  const rows=Number(accessLayerHost.dataset.accessLayerRows || "0");
-  const lastRefresh=accessLayerHost.dataset.accessLayerLastRefresh || "";
+  const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
+  const lastRefresh=apUplinkHost.dataset.apUplinkLastRefresh || "";
 
   if(rows > 0 && lastRefresh){
-    filterAccessLayerBucket("AP Suspected");
+    filterApUplinkBucket("AP Suspected");
   }
 });
 
 window.addEventListener("DOMContentLoaded",()=>{
-  const accessLayerHost=document.querySelector("[data-access-layer-rows]");
-  if(!accessLayerHost) return;
+  const apUplinkHost=document.querySelector("[data-access-layer-rows]");
+  if(!apUplinkHost) return;
 
-  const rows=Number(accessLayerHost.dataset.accessLayerRows || "0");
-  const lastRefresh=accessLayerHost.dataset.accessLayerLastRefresh || "";
+  const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
+  const lastRefresh=apUplinkHost.dataset.apUplinkLastRefresh || "";
 
   if(rows > 0 && lastRefresh){
-    filterAccessLayerBucket("AP Suspected");
+    filterApUplinkBucket("AP Suspected");
   }
 });
 
@@ -337,15 +337,15 @@ function diagnosticsBounceCandidateKeys(){
     if(cb) cb.checked=true;
   });
 
-  updateAccessLayerSelectedCount();
+  updateApUplinkSelectedCount();
 }
 
-function selectAccessLayerBounceCandidates(){
+function selectApUplinkBounceCandidates(){
   diagnosticsBounceCandidateKeys();
 }
 
-function startAccessLayerBounce(){
-  const targets=accessLayerSelectedTargets();
+function startApUplinkBounce(){
+  const targets=apUplinkSelectedTargets();
   if(targets.length===0) return alert("Select at least one diagnostics-confirmed bounce candidate.");
 
   const delay=prompt("Bounce delay in seconds? Use 10 as default.", "10");
@@ -355,9 +355,9 @@ function startAccessLayerBounce(){
   if(confirmText!=="BOUNCE") return alert("No action taken.");
 
   startJob(
-    "/start-access-layer-health-bounce-job",
+    "/start-ap-uplink-health-bounce-job",
     {target_keys: targets, confirm_text: confirmText, delay_seconds: parseInt(delay || "10")},
-    "Access Layer Guarded Bounce",
-    "/access-layer-health"
+    "AP Uplink Guarded Bounce",
+    "/ap-uplink-health"
   );
 }

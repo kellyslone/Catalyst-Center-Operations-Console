@@ -6,9 +6,9 @@
 <div class="container" data-access-layer-rows="{{ summary.total_aps }}" data-access-layer-last-refresh="{{ last_refresh or '' }}">
   <div class="status-strip">
     <div>
-      <div class="eyebrow">Access Layer Health</div>
+      <div class="eyebrow">AP Uplink Health</div>
       <div class="status-title">AP speed validation, interface diagnostics, and AP-side troubleshooting.</div>
-      <p>XLSX reports all findings. Interactive actions focus only on AP-suspected issues.</p>
+      <p>Default view shows AP-suspected issues. Exports include full report and field worklist.</p>
     </div>
     <div class="status-metric">
       <div class="status-number">{{ summary.total_aps }}</div>
@@ -21,10 +21,11 @@
   </div>
 
   <div class="toolbar">
-    <button onclick="startAccessLayerRefresh()">Refresh Access Layer Health</button>
-    <a class="button secondary" href="{{ url_for('export_access_layer_health') }}">Export XLSX</a>
+    <button onclick="startApUplinkRefresh()">Refresh AP Uplink Health</button>
+    <a class="button secondary" href="{{ url_for('export_ap_uplink_health') }}">Export Full</a>
+    <a class="button secondary" href="{{ url_for('export_access_layer_worklist') }}">Export Worklist</a>
     <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
-    <a class="button secondary" href="{{ url_for('access_layer_health_help') }}" target="_blank">Access Layer Help</a>
+    <a class="button secondary" href="{{ url_for('ap_uplink_health_help') }}" target="_blank">Help</a>
     <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
   </div>
 
@@ -68,22 +69,22 @@
   </details>
 
   <div class="toolbar filter-toolbar">
-    <div class="section-label">Access Layer Views</div>
-    <button class="view-chip show-all" onclick="filterAccessLayerBucket('ALL')">Show All</button>
-    <button class="view-chip" onclick="filterAccessLayerBucket('AP Suspected')">AP Suspected</button>
-    <button class="view-chip" onclick="filterAccessLayerBucket('Below 1G')">Below 1G</button>
-    <button class="view-chip" onclick="filterAccessLayerBucket('Cable/Path')">Cable/Path</button>
-    <button class="view-chip" onclick="filterAccessLayerBucket('Port Bottleneck')">Port Bottleneck</button>
-    <button class="view-chip" onclick="filterAccessLayerBucket('Unknown')">Unknown</button>
-    <button class="view-chip" onclick="filterAccessLayerBucket('Passed')">Passed</button>
+    <div class="section-label">AP Uplink Views</div>
+    <button class="view-chip show-all" onclick="filterApUplinkBucket('ALL')">Show All</button>
+    <button class="view-chip" onclick="filterApUplinkBucket('AP Suspected')">AP Suspected</button>
+    <button class="view-chip" onclick="filterApUplinkBucket('Below 1G')">Below 1G</button>
+    <button class="view-chip" onclick="filterApUplinkBucket('Cable/Path')">Cable/Path</button>
+    <button class="view-chip" onclick="filterApUplinkBucket('Port Bottleneck')">Port Bottleneck</button>
+    <button class="view-chip" onclick="filterApUplinkBucket('Unknown')">Unknown</button>
+    <button class="view-chip" onclick="filterApUplinkBucket('Passed')">Passed</button>
   </div>
 
   <div class="toolbar selection-toolbar">
     <div class="section-label">AP Suspected Actions</div>
-    <button class="secondary" onclick="selectAccessLayerApSuspected()">Select AP Suspected</button>
-    <button class="secondary" onclick="clearAccessLayerSelection()">Clear Selection</button>
-    <button class="warning" onclick="startAccessLayerDiagnostics()">Run Diagnostics/TDR on Selected</button>\n    <button class="secondary" onclick="selectAccessLayerBounceCandidates()">Select Bounce Candidates</button>\n    <button class="danger" onclick="startAccessLayerBounce()">Bounce Selected Candidates</button>
-    <span class="selected-badge">Selected: <strong id="accessLayerSelectedCount">0</strong></span>
+    <button class="secondary" onclick="selectApUplinkApSuspected()">Select AP Suspected</button>
+    <button class="secondary" onclick="clearApUplinkSelection()">Clear Selection</button>
+    <button class="warning" onclick="startApUplinkDiagnostics()">Run Diagnostics/TDR on Selected</button>\n    <button class="secondary" onclick="selectApUplinkBounceCandidates()">Select Bounce Candidates</button>\n    <button class="danger" onclick="startApUplinkBounce()">Bounce Selected Candidates</button>
+    <span class="selected-badge">Selected: <strong id="apUplinkSelectedCount">0</strong></span>
   </div>
 
   <h3>AP Speed Findings</h3>
@@ -114,7 +115,7 @@
                      name="access_layer_target"
                      value="{{ row["AP Hostname"] }}|{{ row["Switch Hostname"] }}|{{ row["Switch Port"] }}"
                      data-bucket="{{ row["Health Bucket"] }}"
-                     onchange="updateAccessLayerSelectedCount()">
+                     onchange="updateApUplinkSelectedCount()">
             {% endif %}
           </td>
           <td>{{ row["Health Bucket"] }}</td>

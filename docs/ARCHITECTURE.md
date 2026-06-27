@@ -51,15 +51,15 @@ CCOC is moving from a single workflow into a module-based operations console.
 Planned top-level modules:
 
 - Device Recovery
-- Access Layer Health
+- AP Uplink Health
 - Wireless Hardware
 - Inventory
 - Reports
 - Settings
 
-## Access Layer Health
+## AP Uplink Health
 
-The Access Layer Health module adapts the AP speed/CDP/TDR audit workflow into an interactive CCOC module.
+The AP Uplink Health module adapts the AP speed/CDP/TDR audit workflow into an interactive CCOC module.
 
 The source workflow is based on the existing scheduled AP speed audit script, which uses Catalyst Center for switch inventory scope, switch SSH/CDP for AP-to-port mapping, and interface status/TDR data for speed and cabling evaluation. :contentReference[oaicite:0]{index=0}
 
@@ -75,8 +75,8 @@ The source workflow is based on the existing scheduled AP speed audit script, wh
 
 ## Planned Files
 
-- access_layer_health.py
-- templates/access_layer_health.html
+- ap_uplink_health.py
+- templates/ap_uplink_health.html
 - updates to ccoc.py routes
 - README.md updates
 - CHANGELOG.md updates

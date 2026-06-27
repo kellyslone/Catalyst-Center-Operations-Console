@@ -3,11 +3,11 @@
 Catalyst Center Operations Console (CCOC)
 
 Module:
-    Access Layer Health - Analyzer
+    AP Uplink Health - Analyzer
 
 Description:
     Classifies AP speed validation rows into operational buckets used by the
-    Access Layer Health UI and XLSX export.
+    AP Uplink Health UI and XLSX export.
 
 Author:
     Kelly Slone

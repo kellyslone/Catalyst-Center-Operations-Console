@@ -221,59 +221,59 @@ def run_thread(target, *args):
     threading.Thread(target=target, args=args, daemon=True).start()
 
 
-def run_access_layer_health_refresh_job(job_id):
+def run_ap_uplink_health_refresh_job(job_id):
     """
-    Run Access Layer Health collection as a background job.
+    Run AP Uplink Health collection as a background job.
 
     Uses existing in-memory Catalyst Center credentials from CCOC startup.
     """
-    from access_layer_health.live import collect_access_layer_health
-    from access_layer_health.analyzer import build_summary
+    from ap_uplink_health.live import collect_ap_uplink_health
+    from ap_uplink_health.analyzer import build_summary
 
     try:
         job_set(job_id, status="running", percent=0)
-        job_append(job_id, "Starting Access Layer Health refresh...")
+        job_append(job_id, "Starting AP Uplink Health refresh...")
         job_append(job_id, "Discovering reachable switches from Catalyst Center...")
 
-        result = collect_access_layer_health(
+        result = collect_ap_uplink_health(
             username=state.CAT_USERNAME,
             password=state.CAT_PASSWORD,
             job_id=job_id,
         )
 
-        state.ACCESS_LAYER_ROWS = result.get("ap_rows", [])
-        state.ACCESS_LAYER_FAILURES = result.get("failures", [])
-        state.ACCESS_LAYER_DIAGNOSTICS = []
-        state.ACCESS_LAYER_LAST_REFRESH_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        state.AP_UPLINK_ROWS = result.get("ap_rows", [])
+        state.AP_UPLINK_FAILURES = result.get("failures", [])
+        state.AP_UPLINK_DIAGNOSTICS = []
+        state.AP_UPLINK_LAST_REFRESH_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-        summary = build_summary(state.ACCESS_LAYER_ROWS, state.ACCESS_LAYER_FAILURES)
+        summary = build_summary(state.AP_UPLINK_ROWS, state.AP_UPLINK_FAILURES)
 
-        job_append(job_id, f"Access Layer Health refresh complete.")
+        job_append(job_id, f"AP Uplink Health refresh complete.")
         job_append(job_id, f"APs checked: {summary['total_aps']}")
         job_append(job_id, f"AP suspected: {summary['ap_suspected']}")
         job_append(job_id, f"Below 1G: {summary['below_1g']}")
         job_append(job_id, f"Switch failures: {summary['switch_failures']}")
 
-        job_set(job_id, status="complete", percent=100, current="Access Layer Health refresh complete.")
+        job_set(job_id, status="complete", percent=100, current="AP Uplink Health refresh complete.")
 
     except Exception as exc:
-        job_append(job_id, f"Access Layer Health refresh failed: {exc}")
+        job_append(job_id, f"AP Uplink Health refresh failed: {exc}")
         job_set(job_id, status="failed", percent=100, current=f"Refresh failed: {exc}")
 
 
-def run_access_layer_health_diagnostics_job(job_id, target_keys):
+def run_ap_uplink_health_diagnostics_job(job_id, target_keys):
     """
-    Run interface diagnostics and TDR for selected Access Layer Health targets.
+    Run interface diagnostics and TDR for selected AP Uplink Health targets.
 
     Only intended for AP Suspected rows selected in the UI.
     """
-    from access_layer_health.live import run_live_diagnostics_for_target
-    from access_layer_health.diagnostics import build_diagnostic_result
+    from ap_uplink_health.live import run_live_diagnostics_for_target
+    from ap_uplink_health.diagnostics import build_diagnostic_result
 
     selected = []
     wanted = set(target_keys or [])
 
-    for row in state.ACCESS_LAYER_ROWS:
+    for row in state.AP_UPLINK_ROWS:
         key = "|".join([
             str(row.get("AP Hostname", "")),
             str(row.get("Switch Hostname", "")),
@@ -285,7 +285,7 @@ def run_access_layer_health_diagnostics_job(job_id, target_keys):
 
     total = len(selected)
     job_set(job_id, status="running", percent=0)
-    job_append(job_id, f"Starting Access Layer diagnostics/TDR for {total} selected APs")
+    job_append(job_id, f"Starting AP Uplink diagnostics/TDR for {total} selected APs")
 
     if total == 0:
         job_set(job_id, status="complete", percent=100, current="No APs selected.")
@@ -334,24 +334,24 @@ def run_access_layer_health_diagnostics_job(job_id, target_keys):
 
         job_set(job_id, percent=int((index / total) * 100))
 
-    state.ACCESS_LAYER_DIAGNOSTICS = results
+    state.AP_UPLINK_DIAGNOSTICS = results
 
     job_append(job_id, f"Diagnostics complete for {total} selected APs.")
-    job_set(job_id, status="complete", percent=100, current="Access Layer diagnostics complete.")
+    job_set(job_id, status="complete", percent=100, current="AP Uplink diagnostics complete.")
 
 
-def run_access_layer_health_bounce_job(job_id, target_keys, delay_seconds):
+def run_ap_uplink_health_bounce_job(job_id, target_keys, delay_seconds):
     """
-    Bounce selected Access Layer Health targets.
+    Bounce selected AP Uplink Health targets.
 
     Only diagnostics-confirmed Bounce Candidate rows are eligible.
     """
-    from access_layer_health.live import bounce_access_layer_target
+    from ap_uplink_health.live import bounce_access_layer_target
 
     wanted = set(target_keys or [])
 
     diagnostics_by_key = {}
-    for row in state.ACCESS_LAYER_DIAGNOSTICS:
+    for row in state.AP_UPLINK_DIAGNOSTICS:
         key = "|".join([
             str(row.get("AP Hostname", "")),
             str(row.get("Switch Hostname", "")),

@@ -3,7 +3,7 @@
 Catalyst Center Operations Console (CCOC)
 
 Module:
-    Access Layer Health - Collector
+    AP Uplink Health - Collector
 
 Description:
     Parsing and collection helpers for AP-to-switchport speed validation.
@@ -38,7 +38,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from access_layer_health.models import (
+from ap_uplink_health.models import (
     canonical_ap_model,
     evaluate_speed_status,
     format_speed,
@@ -157,7 +157,7 @@ def build_ap_rows_from_switch_output(
     interface_status_raw: str,
 ) -> list[dict[str, Any]]:
     """
-    Build Access Layer Health AP rows from CDP and interface status output.
+    Build AP Uplink Health AP rows from CDP and interface status output.
 
     This is the core non-destructive data model used by the web UI and XLSX.
     """

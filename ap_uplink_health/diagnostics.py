@@ -3,7 +3,7 @@
 Catalyst Center Operations Console (CCOC)
 
 Module:
-    Access Layer Health - Diagnostics
+    AP Uplink Health - Diagnostics
 
 Description:
     Parses interface health and TDR output into operator-friendly pass/fail

@@ -1,0 +1,17 @@
+<div class="module-shell-header">
+  <div>
+    <div class="breadcrumb">
+      <a href="{{ url_for('dashboard') }}">Dashboard</a>
+      <span>›</span>
+      <span>{{ module_name }}</span>
+    </div>
+    <h2>{{ module_name }}</h2>
+    <p>{{ module_description }}</p>
+  </div>
+  <div class="module-shell-actions">
+    <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
+    {% if help_url %}
+      <a class="button secondary" href="{{ help_url }}" target="_blank">Help</a>
+    {% endif %}
+  </div>
+</div>

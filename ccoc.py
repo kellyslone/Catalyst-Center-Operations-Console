@@ -71,15 +71,15 @@ from jobs import (
     run_refresh_job,
     run_thread,
     run_validation_job,
-    run_access_layer_health_refresh_job,
-    run_access_layer_health_diagnostics_job,
-    run_access_layer_health_bounce_job,
+    run_ap_uplink_health_refresh_job,
+    run_ap_uplink_health_diagnostics_job,
+    run_ap_uplink_health_bounce_job,
 )
 from utils import console_log
 from xlsx import export_excel
-from access_layer_health.analyzer import analyze_rows, build_summary, filter_interactive_targets
-from access_layer_health.live import collect_access_layer_health
-from access_layer_health.exporter import create_access_layer_health_workbook
+from ap_uplink_health.analyzer import analyze_rows, build_summary, filter_interactive_targets
+from ap_uplink_health.live import collect_ap_uplink_health
+from ap_uplink_health.exporter import create_ap_uplink_health_workbook, create_access_layer_worklist_workbook
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
@@ -240,14 +240,26 @@ def device_recovery():
     return render_template("device_recovery.html", **context)
 
 
-@app.route("/access-layer-health")
-def access_layer_health():
-    analyzed_rows = analyze_rows(state.ACCESS_LAYER_ROWS)
-    summary = build_summary(state.ACCESS_LAYER_ROWS, state.ACCESS_LAYER_FAILURES)
-    interactive_rows = filter_interactive_targets(state.ACCESS_LAYER_ROWS)
+@app.route("/device-recovery/help")
+def device_recovery_help():
+    return render_template(
+        "device_recovery_help.html",
+        project_name=APP_DISPLAY_NAME,
+        project_tagline=APP_TAGLINE,
+        browser_title="Device Recovery Help",
+        organization_name=ORGANIZATION_NAME,
+        app_version=SCRIPT_VERSION,
+    )
+
+
+@app.route("/ap-uplink-health")
+def ap_uplink_health():
+    analyzed_rows = analyze_rows(state.AP_UPLINK_ROWS)
+    summary = build_summary(state.AP_UPLINK_ROWS, state.AP_UPLINK_FAILURES)
+    interactive_rows = filter_interactive_targets(state.AP_UPLINK_ROWS)
 
     return render_template(
-        "access_layer_health.html",
+        "ap_uplink_health.html",
         project_name=APP_DISPLAY_NAME,
         project_tagline=APP_TAGLINE,
         browser_title=BROWSER_TITLE,
@@ -256,34 +268,34 @@ def access_layer_health():
         rows=analyzed_rows,
         summary=summary,
         interactive_rows=interactive_rows,
-        failures=state.ACCESS_LAYER_FAILURES,
-        diagnostics=state.ACCESS_LAYER_DIAGNOSTICS,
-        last_refresh=state.ACCESS_LAYER_LAST_REFRESH_TIME,
-        last_export=state.ACCESS_LAYER_LAST_EXPORT_FILE,
+        failures=state.AP_UPLINK_FAILURES,
+        diagnostics=state.AP_UPLINK_DIAGNOSTICS,
+        last_refresh=state.AP_UPLINK_LAST_REFRESH_TIME,
+        last_export=state.AP_UPLINK_LAST_EXPORT_FILE,
     )
 
 
-@app.route("/start-access-layer-health-refresh-job", methods=["POST"])
-def start_access_layer_health_refresh_job():
+@app.route("/start-ap-uplink-health-refresh-job", methods=["POST"])
+def start_ap_uplink_health_refresh_job():
     if not state.CAT_USERNAME or not state.CAT_PASSWORD:
         return jsonify({"ok": False, "error": "Not authenticated."})
 
-    job_id = create_job("Access Layer Health Refresh", reload_dashboard=False)
-    run_thread(run_access_layer_health_refresh_job, job_id)
+    job_id = create_job("AP Uplink Health Refresh", reload_dashboard=False)
+    run_thread(run_ap_uplink_health_refresh_job, job_id)
 
     return jsonify({"ok": True, "job_id": job_id})
 
 
-@app.route("/access-layer-health/export")
-def export_access_layer_health():
-    output_file = create_access_layer_health_workbook(
+@app.route("/ap-uplink-health/export")
+def export_ap_uplink_health():
+    output_file = create_ap_uplink_health_workbook(
         output_dir=__import__("config_loader").RESULTS_DIR,
-        ap_rows=state.ACCESS_LAYER_ROWS,
-        failures=state.ACCESS_LAYER_FAILURES,
-        diagnostics=state.ACCESS_LAYER_DIAGNOSTICS,
+        ap_rows=state.AP_UPLINK_ROWS,
+        failures=state.AP_UPLINK_FAILURES,
+        diagnostics=state.AP_UPLINK_DIAGNOSTICS,
     )
 
-    state.ACCESS_LAYER_LAST_EXPORT_FILE = str(output_file)
+    state.AP_UPLINK_LAST_EXPORT_FILE = str(output_file)
 
     return send_file(
         output_file,
@@ -292,13 +304,28 @@ def export_access_layer_health():
     )
 
 
-@app.route("/access-layer-health/help")
-def access_layer_health_help():
+@app.route("/ap-uplink-health/export-worklist")
+def export_access_layer_worklist():
+    output_file = create_access_layer_worklist_workbook(
+        output_dir=__import__("config_loader").RESULTS_DIR,
+        ap_rows=state.AP_UPLINK_ROWS,
+        diagnostics=state.AP_UPLINK_DIAGNOSTICS,
+    )
+
+    return send_file(
+        output_file,
+        as_attachment=True,
+        download_name=output_file.name,
+    )
+
+
+@app.route("/ap-uplink-health/help")
+def ap_uplink_health_help():
     return render_template(
-        "access_layer_health_help.html",
+        "ap_uplink_health_help.html",
         project_name=APP_DISPLAY_NAME,
         project_tagline=APP_TAGLINE,
-        browser_title="Access Layer Health Help",
+        browser_title="AP Uplink Health Help",
         organization_name=ORGANIZATION_NAME,
         app_version=SCRIPT_VERSION,
     )
@@ -366,8 +393,8 @@ def start_delete_job():
     return jsonify({"ok": True, "job_id": job_id})
 
 
-@app.route("/start-access-layer-health-diagnostics-job", methods=["POST"])
-def start_access_layer_health_diagnostics_job():
+@app.route("/start-ap-uplink-health-diagnostics-job", methods=["POST"])
+def start_ap_uplink_health_diagnostics_job():
     if not state.CAT_USERNAME or not state.CAT_PASSWORD:
         return jsonify({"ok": False, "error": "Not authenticated."})
 
@@ -377,14 +404,14 @@ def start_access_layer_health_diagnostics_job():
     if not target_keys:
         return jsonify({"ok": False, "error": "No targets selected."})
 
-    job_id = create_job("Access Layer Diagnostics/TDR", reload_dashboard=False)
-    run_thread(run_access_layer_health_diagnostics_job, job_id, target_keys)
+    job_id = create_job("AP Uplink Diagnostics/TDR", reload_dashboard=False)
+    run_thread(run_ap_uplink_health_diagnostics_job, job_id, target_keys)
 
     return jsonify({"ok": True, "job_id": job_id})
 
 
-@app.route("/start-access-layer-health-bounce-job", methods=["POST"])
-def start_access_layer_health_bounce_job():
+@app.route("/start-ap-uplink-health-bounce-job", methods=["POST"])
+def start_ap_uplink_health_bounce_job():
     if not state.CAT_USERNAME or not state.CAT_PASSWORD:
         return jsonify({"ok": False, "error": "Not authenticated."})
 
@@ -399,8 +426,8 @@ def start_access_layer_health_bounce_job():
     if not target_keys:
         return jsonify({"ok": False, "error": "No targets selected."})
 
-    job_id = create_job("Access Layer Guarded Bounce", reload_dashboard=False)
-    run_thread(run_access_layer_health_bounce_job, job_id, target_keys, delay_seconds)
+    job_id = create_job("AP Uplink Guarded Bounce", reload_dashboard=False)
+    run_thread(run_ap_uplink_health_bounce_job, job_id, target_keys, delay_seconds)
 
     return jsonify({"ok": True, "job_id": job_id})
 

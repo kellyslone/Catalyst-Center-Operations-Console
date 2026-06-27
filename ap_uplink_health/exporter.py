@@ -3,10 +3,10 @@
 Catalyst Center Operations Console (CCOC)
 
 Module:
-    Access Layer Health - XLSX Exporter
+    AP Uplink Health - XLSX Exporter
 
 Description:
-    Creates Excel workbooks for Access Layer Health AP speed validation results.
+    Creates Excel workbooks for AP Uplink Health AP speed validation results.
 
 Author:
     Kelly Slone
@@ -36,7 +36,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
-from access_layer_health.analyzer import analyze_rows, build_summary
+from ap_uplink_health.analyzer import analyze_rows, build_summary
 
 
 HEADER_FILL = PatternFill(start_color="D9EAF7", end_color="D9EAF7", fill_type="solid")
@@ -207,7 +207,7 @@ def add_sheet(
     format_sheet(ws)
 
 
-def create_access_layer_health_workbook(
+def create_ap_uplink_health_workbook(
     output_dir: Path,
     ap_rows: list[dict[str, Any]],
     failures: list[dict[str, Any]] | None = None,
@@ -224,7 +224,7 @@ def create_access_layer_health_workbook(
     summary = build_summary(ap_rows, failures)
 
     timestamp = generated_at.strftime("%Y%m%d-%H%M%S")
-    output_file = output_dir / f"ccoc-access-layer-health-{timestamp}.xlsx"
+    output_file = output_dir / f"ccoc-ap-uplink-health-{timestamp}.xlsx"
 
     wb = Workbook()
     ws = wb.active
@@ -258,6 +258,141 @@ def create_access_layer_health_workbook(
 
     add_sheet(wb, "Diagnostics", DIAG_HEADERS, diagnostics, highlight=False)
     add_sheet(wb, "Switch Failures", FAILURE_HEADERS, failures, highlight=False)
+
+    wb.save(output_file)
+    return output_file
+
+
+WORKLIST_HEADERS = [
+    "Priority",
+    "AP Hostname",
+    "Switch Hostname",
+    "Switch Port",
+    "Port Speed",
+    "Effective Expected Speed",
+    "Initial Bucket",
+    "Interface Health",
+    "TDR Health",
+    "TDR Fault Location",
+    "Overall Diagnostic Result",
+    "Bounce Candidate",
+    "Recommended Next Step",
+    "Operator Summary",
+    "Assigned To",
+    "Field Notes",
+    "Resolved",
+]
+
+
+def create_access_layer_worklist_workbook(
+    output_dir: Path,
+    ap_rows: list[dict[str, Any]],
+    diagnostics: list[dict[str, Any]] | None = None,
+    generated_at: datetime | None = None,
+) -> Path:
+    """
+    Create a technician-focused AP Uplink Health worklist workbook.
+
+    This workbook is intentionally smaller than the full report. It is designed
+    for field follow-up after AP speed validation and diagnostics/TDR.
+    """
+    diagnostics = diagnostics or []
+    generated_at = generated_at or datetime.now()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp = generated_at.strftime("%Y%m%d-%H%M%S")
+    output_file = output_dir / f"ccoc-access-layer-worklist-{timestamp}.xlsx"
+
+    analyzed_rows = analyze_rows(ap_rows)
+
+    diagnostics_by_key = {}
+    for row in diagnostics:
+        key = "|".join([
+            str(row.get("AP Hostname", "")),
+            str(row.get("Switch Hostname", "")),
+            str(row.get("Switch Port", "")),
+        ])
+        diagnostics_by_key[key] = row
+
+    work_rows = []
+
+    for row in analyzed_rows:
+        bucket = row.get("Health Bucket", "")
+
+        # Worklist focuses on issues, not healthy APs.
+        if bucket == "Passed":
+            continue
+
+        key = "|".join([
+            str(row.get("AP Hostname", "")),
+            str(row.get("Switch Hostname", "")),
+            str(row.get("Switch Port", "")),
+        ])
+
+        diag = diagnostics_by_key.get(key, {})
+
+        if bucket == "Below 1G":
+            priority = "1 - Immediate"
+        elif diag.get("Bounce Candidate") == "Yes":
+            priority = "2 - Bounce Candidate"
+        elif bucket == "AP Suspected":
+            priority = "3 - Diagnostics Needed"
+        elif bucket in {"Cable/Path", "Port Bottleneck"}:
+            priority = "4 - Field Review"
+        else:
+            priority = "5 - Review"
+
+        if diag.get("Bounce Candidate") == "Yes":
+            next_step = "Bounce AP switchport, then recheck negotiated speed."
+        elif diag.get("TDR Health") == "Fail":
+            next_step = "Open cabling/field ticket and review fault location."
+        elif bucket == "Below 1G":
+            next_step = "Prioritize physical-layer review: patch cable, jack, horizontal cabling, AP uplink."
+        elif bucket == "Port Bottleneck":
+            next_step = "Review switchport capability. Move AP to mGig/10G if required."
+        elif bucket == "AP Suspected":
+            next_step = "Run diagnostics/TDR before bounce or hardware replacement."
+        else:
+            next_step = row.get("Recommended Action", "Review.")
+
+        work_rows.append({
+            "Priority": priority,
+            "AP Hostname": row.get("AP Hostname", ""),
+            "Switch Hostname": row.get("Switch Hostname", ""),
+            "Switch Port": row.get("Switch Port", ""),
+            "Port Speed": row.get("Port Speed", ""),
+            "Effective Expected Speed": row.get("Effective Expected Speed", ""),
+            "Initial Bucket": bucket,
+            "Interface Health": diag.get("Interface Health", ""),
+            "TDR Health": diag.get("TDR Health", ""),
+            "TDR Fault Location": diag.get("TDR Fault Location", ""),
+            "Overall Diagnostic Result": diag.get("Overall Diagnostic Result", ""),
+            "Bounce Candidate": diag.get("Bounce Candidate", "No"),
+            "Recommended Next Step": next_step,
+            "Operator Summary": diag.get("Operator Summary", row.get("Recommended Action", "")),
+            "Assigned To": "",
+            "Field Notes": "",
+            "Resolved": "",
+        })
+
+    work_rows = sorted(work_rows, key=lambda r: (r.get("Priority", ""), r.get("Switch Hostname", ""), r.get("Switch Port", "")))
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Field Worklist"
+
+    ws.append(WORKLIST_HEADERS)
+    for row in work_rows:
+        ws.append([row.get(header, "") for header in WORKLIST_HEADERS])
+
+    format_sheet(ws)
+
+    summary = wb.create_sheet("Summary")
+    summary.append(["Generated", generated_at.strftime("%Y-%m-%d %H:%M:%S")])
+    summary.append(["Worklist Items", len(work_rows)])
+    summary.append(["Diagnostics Included", len(diagnostics)])
+    summary.append(["Purpose", "Field follow-up for AP Uplink Health AP speed findings"])
+    format_sheet(summary)
 
     wb.save(output_file)
     return output_file

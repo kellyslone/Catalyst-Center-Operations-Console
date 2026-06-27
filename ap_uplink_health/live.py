@@ -3,10 +3,10 @@
 Catalyst Center Operations Console (CCOC)
 
 Module:
-    Access Layer Health - Live Collection
+    AP Uplink Health - Live Collection
 
 Description:
-    Collects real Access Layer Health data using Catalyst Center for switch scope
+    Collects real AP Uplink Health data using Catalyst Center for switch scope
     and SSH/CDP/interface status from switches for AP-to-port speed validation.
 
 Author:
@@ -36,7 +36,7 @@ import requests
 import urllib3
 from scrapli import Scrapli
 
-from access_layer_health.collector import build_ap_rows_from_switch_output
+from ap_uplink_health.collector import build_ap_rows_from_switch_output
 from config_loader import CAT_CENTERS, MAX_WORKERS, REQUEST_TIMEOUT, SSL_VERIFY
 
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -192,7 +192,7 @@ def collect_switch_ap_rows(
     return result
 
 
-def collect_access_layer_health(
+def collect_ap_uplink_health(
     username: str,
     password: str,
     max_workers: int | None = None,
