@@ -1,199 +1,173 @@
 # Catalyst Center Operations Console (CCOC)
 
-> **Find it. Verify it. Recover it.**
+> **An open-source operations workbench for Cisco Catalyst Center focused on evidence-driven workflows, guarded remediation, and actionable operational reporting.**
 
-Catalyst Center Operations Console (CCOC) is an open-source Flask application that helps network engineers investigate, validate, recover, and clean up devices managed by Cisco Catalyst Center.
+![Operations Mission Board](docs/images/01_operations_mission_board.png)
 
-CCOC combines Catalyst Center APIs with live switch validation to provide evidence-based operational workflows rather than simple inventory reporting.
+![Python](https://img.shields.io/badge/Python-3.11+-blue)
+![Flask](https://img.shields.io/badge/Flask-Web%20UI-black)
+![Cisco Catalyst Center](https://img.shields.io/badge/Cisco-Catalyst%20Center-1BA0D7)
+![Status](https://img.shields.io/badge/Status-v0.7.0--beta-orange)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-> **Disclaimer:** This project is an independent community tool and is not affiliated with, endorsed by, or supported by Cisco Systems.
+---
 
-## Features
+# Why CCOC?
 
-- Catalyst Center API inventory collection
-- Unreachable AP recovery workflow
-- Last-known switch and switchport evidence
-- Switchport validation using SSH
-- Port description, port status, PoE, MAC, ARP, and DNS checks
-- Guarded port bounce operations
-- Guarded Catalyst Center inventory cleanup
-- Recommendation-based operator workflow
+Most network automation projects expose scripts.
+
+CCOC exposes **operational workflows**.
+
+Rather than asking operators to remember which script to run next, CCOC guides them through a consistent process:
+
+> **Analyze → Review Evidence → Perform Guarded Action → Verify → Report**
+
+The goal is simple:
+
+**Find it. Verify it. Recover it.**
+
+---
+
+# Operational Workbenches
+
+## Operations Mission Board
+
+The Mission Board is the primary landing page.
+
+It provides:
+
+- Current operational focus
+- Priority work queues
+- Recent activity
+- Module status
+- Guided next action
+
+![Mission Board](docs/images/05_dashboard_activity.png)
+
+---
+
+## Device Availability Workbench
+
+Evidence-driven recovery for unreachable devices.
+
+Features include:
+
+- Intelligent recommendation engine
+- Confidence scoring
+- Switchport validation
+- IEEE PD detection
+- Guarded port bounce
+- Safe stale record cleanup
+- Live operator feedback
+- Excel reporting
+
+![Device Availability](docs/images/02_device_availability.png)
+
+---
+
+## Live Job Execution
+
+Operational actions execute with live visibility.
+
+Features include:
+
+- Progress bars
+- Streaming logs
+- Live results
+- Operator confirmations
+- Action history
+
+![Live Validation](docs/images/03_live_validation.png)
+
+---
+
+## AP Uplink Health
+
+Analyze AP uplinks before taking action.
+
+Current capabilities:
+
+- Expected vs negotiated speed analysis
+- AP speed mismatch detection
+- Live interface diagnostics
+- TDR testing
+- Guided remediation queues
+- Bounce candidate tracking
+- Access-layer worklists
 - XLSX reporting
-- Local Flask web UI
-- Safe default `config.py` with empty `CAT_CENTERS`
-- Interactive credential prompt with authentication retry handling
 
-## Requirements
+![AP Uplink Health](docs/images/04_ap_uplink_health.png)
 
-- Python 3.11 or newer recommended
-- Network access to Cisco Catalyst Center
-- Catalyst Center API access
-- SSH access to switches for validation and bounce workflows
-- A user account with appropriate Catalyst Center and switch privileges
+---
 
-## Installation
+# Design Philosophy
+
+CCOC intentionally favors **evidence before automation**.
+
+Every operational workflow follows the same pattern:
+
+1. Analyze
+2. Review Evidence
+3. Validate
+4. Guarded Action
+5. Verify
+6. Export
+
+The objective is to reduce operator error while preserving engineering visibility into every action.
+
+---
+
+# Technology
+
+- Python
+- Flask
+- Cisco Catalyst Center APIs
+- Netmiko
+- OpenPyXL
+- Pandas
+
+---
+
+# Current Release
+
+**v0.7.0-beta**
+
+Included:
+
+- Operations Mission Board
+- Device Availability Workbench
+- AP Uplink Health
+- Live Job Execution
+- Guarded Recovery Workflows
+- Multi-sheet Excel Reporting
+
+---
+
+# Roadmap
+
+Upcoming workbenches:
+
+- Switch Health
+- Client Health
+- PoE Health
+- Configuration Compliance
+- Certificate Monitoring
+- Inventory Analytics
+- Wireless Health
+
+---
+
+# Installation
 
 ```bash
-git clone https://github.com/kellyslone/catalyst-center-operations-console.git
-cd catalyst-center-operations-console
-python3 -m venv venv
+git clone https://github.com/kellyslone/Catalyst-Center-Operations-Console.git
+
+cd Catalyst-Center-Operations-Console
+
+python -m venv venv
+
 source venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
 
-Windows PowerShell activation:
+pip install -r requirements.txt
 
-```powershell
-.\venv\Scripts\Activate.ps1
-```
-
-## Configuration
-
-Open `config.py` and set `CAT_CENTERS`.
-
-```python
-CAT_CENTERS = [
-    "catcenter-primary.example.edu",
-    "catcenter-secondary.example.edu",
-]
-```
-
-For one Catalyst Center:
-
-```python
-CAT_CENTERS = [
-    "catcenter.example.edu",
-]
-```
-
-Do not include `https://` or trailing slashes.
-
-Good:
-
-```python
-"catcenter.example.edu"
-```
-
-Bad:
-
-```python
-"https://catcenter.example.edu/"
-```
-
-## Authentication
-
-CCOC prompts for a Catalyst Center username and password at startup.
-
-Credentials are not stored in `config.py` and are not written to disk.
-
-If authentication fails, CCOC displays a clear error and allows up to three attempts before exiting.
-
-Future credential storage may be added using operating-system credential stores such as macOS Keychain or Windows Credential Manager.
-
-## Run
-
-```bash
 python ccoc.py
-```
-
-Open:
-
-```text
-http://127.0.0.1:5050
-```
-
-## Basic Workflow
-
-```text
-Refresh Inventory
-      |
-      v
-Review recommendations
-      |
-      v
-Filter using Recovery Views
-      |
-      v
-Select rows using Recovery Actions
-      |
-      v
-Validate selected ports
-      |
-      v
-Bounce selected ports if evidence supports it
-      |
-      v
-Refresh inventory
-      |
-      v
-Delete stale records only after verification
-      |
-      v
-Export XLSX
-```
-
-## Safety
-
-Validation is read-only.
-
-Bounce requires typing `BOUNCE`.
-
-Delete requires typing `DELETE`.
-
-Delete removes the Catalyst Center inventory record only. It does not remove switch configuration and does not directly touch the device.
-
-## Output
-
-Generated reports are written to:
-
-```text
-Results/
-```
-
-Runtime logs and future persistent logs should use:
-
-```text
-Logs/
-```
-
-## Documentation
-
-- [Architecture](docs/architecture.md)
-- [Troubleshooting](docs/troubleshooting.md)
-- [Roadmap](docs/roadmap.md)
-- [Project Principles](PROJECT_PRINCIPLES.md)
-
-## Roadmap
-
-Planned future work includes:
-
-- Switch recovery workflows
-- Inventory cleanup module
-- Recovery history and audit trail
-- Hosted deployment guide
-- LDAP/AD authentication
-- Background worker queue
-- REST API
-- Plugin/module framework
-- Native desktop packaging for Windows and macOS
-
-## Contributing
-
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## Security
-
-Please do not open public issues containing credentials, internal hostnames, IP addresses, or sensitive screenshots. See [SECURITY.md](SECURITY.md).
-
-## License
-
-MIT License. See [LICENSE](LICENSE).
-
-## Author
-
-Kelly Slone  
-Associate Director, Network Operations  
-
-Email: kelly.slone@marshall.edu  
-LinkedIn: https://www.linkedin.com/in/kelly-slone-57369484/
