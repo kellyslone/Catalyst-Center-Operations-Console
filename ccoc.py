@@ -305,6 +305,11 @@ def ap_uplink_health():
         diagnostics_run_count=diagnostics_run_count,
         diagnostics_status=diagnostics_status,
         remediation_status=remediation_status,
+        last_diagnostics_time=getattr(state, "AP_UPLINK_LAST_DIAGNOSTICS_TIME", None),
+        last_diagnostics_count=getattr(state, "AP_UPLINK_LAST_DIAGNOSTICS_COUNT", 0),
+        last_bounce_time=getattr(state, "AP_UPLINK_LAST_BOUNCE_TIME", None),
+        last_bounce_attempted=getattr(state, "AP_UPLINK_LAST_BOUNCE_ATTEMPTED", 0),
+        last_bounce_success=getattr(state, "AP_UPLINK_LAST_BOUNCE_SUCCESS", 0),
     )
 
 

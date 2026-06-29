@@ -55,10 +55,20 @@
   <div class="box">Last XLSX export: <span class="mono">{{ last_export }}</span></div>
   {% endif %}
 
-  <div class="workflow-trail">
-    <div class="trail-step done">Analyze Complete</div>
-    <div class="trail-step {% if diagnostics_run_count %}done{% else %}pending{% endif %}">Diagnostics {{ diagnostics_status }}</div>
-    <div class="trail-step {% if bounce_candidate_count %}ready{% else %}pending{% endif %}">Remediation {{ remediation_status }}</div>
+  <div class="operator-banner">
+    {% if bounce_candidate_count %}
+      <div class="operator-status ready">Next: Review remediation queue.</div>
+      <div class="operator-copy">{{ bounce_candidate_count }} AP{% if bounce_candidate_count != 1 %}s{% endif %} ready for guarded bounce. Diagnostics have already run.</div>
+    {% elif summary.get('ap_suspected', 0) %}
+      <div class="operator-status attention">Next: Run diagnostics/TDR.</div>
+      <div class="operator-copy">{{ summary.get('ap_suspected', 0) }} AP{% if summary.get('ap_suspected', 0) != 1 %}s{% endif %} awaiting diagnostics.</div>
+    {% elif diagnostics_run_count %}
+      <div class="operator-status done">No remediation pending.</div>
+      <div class="operator-copy">Diagnostics complete. No bounce candidates were found.</div>
+    {% else %}
+      <div class="operator-status done">Assessment ready.</div>
+      <div class="operator-copy">Open a queue or refresh the assessment to begin.</div>
+    {% endif %}
   </div>
 
   <div class="workbench-grid">
@@ -67,6 +77,9 @@
       <div class="queue-value">{{ summary.get('ap_suspected', 0) }}</div>
       <div class="queue-title">Awaiting diagnostics</div>
       <div class="queue-state">Status: {{ diagnostics_status }}</div>
+      {% if last_diagnostics_time %}
+      <div class="queue-history">Last TDR: {{ last_diagnostics_time }} • {{ last_diagnostics_count }} tested</div>
+      {% endif %}
       <p>These APs negotiated below expected speed. Select the queue, then run diagnostics/TDR.</p>
       <div class="queue-actions">
         <button onclick="selectApUplinkActionApSuspected()">Select Queue</button>
@@ -79,6 +92,9 @@
       <div class="queue-value">{{ bounce_candidate_count or 0 }}</div>
       <div class="queue-title">Ready to bounce</div>
       <div class="queue-state">Status: {{ remediation_status }}</div>
+      {% if last_bounce_time %}
+      <div class="queue-history">Last bounce: {{ last_bounce_time }} • {{ last_bounce_success }}/{{ last_bounce_attempted }} successful</div>
+      {% endif %}
       <p>Only diagnostics-confirmed candidates appear here. Bounce remains guarded and requires confirmation.</p>
       <div class="queue-actions">
         <button class="secondary" onclick="selectApUplinkActionBounceCandidates()" {% if not bounce_candidate_count %}disabled{% endif %}>Select Queue</button>

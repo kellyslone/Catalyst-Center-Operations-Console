@@ -335,6 +335,8 @@ def run_ap_uplink_health_diagnostics_job(job_id, target_keys):
         job_set(job_id, percent=int((index / total) * 100))
 
     state.AP_UPLINK_DIAGNOSTICS = results
+    state.AP_UPLINK_LAST_DIAGNOSTICS_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    state.AP_UPLINK_LAST_DIAGNOSTICS_COUNT = total
 
     job_append(job_id, f"Diagnostics complete for {total} selected APs.")
     job_set(job_id, status="complete", percent=100, current="AP Uplink diagnostics complete.")
@@ -380,6 +382,8 @@ def run_ap_uplink_health_bounce_job(job_id, target_keys, delay_seconds):
         job_set(job_id, status="complete", percent=100, current="No eligible bounce candidates selected.")
         return
 
+    success_count = 0
+
     for index, target in enumerate(selected, start=1):
         ap = target.get("AP Hostname", "")
         sw = target.get("Switch Hostname", "")
@@ -395,8 +399,15 @@ def run_ap_uplink_health_bounce_job(job_id, target_keys, delay_seconds):
             delay_seconds=delay_seconds,
         )
 
+        if ok:
+            success_count += 1
+
         job_add_result(job_id, f"{ap} / {sw} {port}", ok, message)
         job_append(job_id, f"[{index}/{total}] {message}")
         job_set(job_id, percent=int((index / total) * 100))
+
+    state.AP_UPLINK_LAST_BOUNCE_TIME = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    state.AP_UPLINK_LAST_BOUNCE_ATTEMPTED = total
+    state.AP_UPLINK_LAST_BOUNCE_SUCCESS = success_count
 
     job_set(job_id, status="complete", percent=100, current="Guarded bounce complete.")

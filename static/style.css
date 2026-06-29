@@ -1585,3 +1585,41 @@ tr:hover{background:rgba(0,172,62,.09)}
 .compact-health-grid .metric-label {
   font-size: 10px;
 }
+
+.operator-banner {
+  margin: 16px 0;
+  border-radius: 18px;
+  padding: 18px 20px;
+  border: 1px solid rgba(0,191,99,.28);
+  background: rgba(0,0,0,.20);
+}
+
+.operator-status {
+  font-size: 22px;
+  font-weight: 950;
+}
+
+.operator-status.attention {
+  color: #ffd54a;
+}
+
+.operator-status.ready {
+  color: #ff6b6b;
+}
+
+.operator-status.done {
+  color: #d7ff31;
+}
+
+.operator-copy {
+  margin-top: 6px;
+  color: rgba(255,255,255,.76);
+  font-size: 14px;
+}
+
+.queue-history {
+  margin-top: 6px;
+  color: rgba(255,255,255,.62);
+  font-size: 13px;
+  font-weight: 700;
+}

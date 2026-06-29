@@ -123,7 +123,11 @@ async function pollJob(){
   if(data.status==="complete"||data.status==="failed"){
     disableActionButtons(false);
     if(currentJobRedirect && data.status==="complete"){
-      setTimeout(()=>window.location.href=currentJobRedirect,1200);
+      const redirectTarget=currentJobRedirect;
+      currentJobRedirect=null;
+      setTimeout(()=>{
+        window.location.href=redirectTarget + (redirectTarget.includes("?") ? "&" : "?") + "refresh=" + Date.now();
+      },1200);
     } else if(data.reload_dashboard) {
       setTimeout(()=>window.location.href="/",1200);
     }
