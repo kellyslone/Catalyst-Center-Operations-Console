@@ -1129,3 +1129,327 @@ tr:hover{background:rgba(0,172,62,.09)}
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.dashboard-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: center;
+  padding: 22px;
+  margin: 18px 0;
+  border: 1px solid rgba(0,191,99,.32);
+  border-radius: 18px;
+  background: rgba(7,18,14,.92);
+}
+
+.dashboard-title {
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+
+.dashboard-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.compact-dashboard {
+  padding: 18px 20px;
+}
+
+.console-module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.console-module-card {
+  border: 1px solid rgba(0,191,99,.28);
+  border-radius: 18px;
+  background: rgba(7,18,14,.92);
+  padding: 18px;
+  min-height: 210px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 0 24px rgba(0,0,0,.28);
+}
+
+.console-module-card.planned {
+  opacity: .72;
+  border-color: rgba(255,255,255,.18);
+}
+
+.module-kicker {
+  color: rgba(255,255,255,.58);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 11px;
+}
+
+.console-module-title {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.console-module-number {
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+}
+
+.console-module-label {
+  color: rgba(255,255,255,.72);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  font-size: 12px;
+}
+
+.console-module-meta {
+  margin-top: auto;
+  color: rgba(255,255,255,.62);
+  font-size: 13px;
+}
+
+.console-module-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Reduce identity duplication */
+.dashboard-title {
+  font-size: 34px;
+}
+
+.dashboard-hero p {
+  margin-top: 8px;
+  color: rgba(255,255,255,.72);
+}
+
+.compact-dashboard {
+  margin-top: 14px;
+  padding: 18px 20px;
+}
+
+.app-header {
+  min-height: 64px;
+}
+
+.app-header h1 {
+  font-size: 22px;
+}
+
+.app-header .sub {
+  font-size: 13px;
+  opacity: .78;
+}
+
+/* Unified action card style for module action chips */
+.selection-toolbar .action-chip {
+  min-width: 150px;
+  min-height: 74px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.selection-toolbar .action-chip .count {
+  align-self: flex-end;
+  margin-top: -24px;
+}
+
+.console-module-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: rgba(255,255,255,.72);
+  font-size: 13px;
+}
+
+.export-busy-bar {
+  height: 10px;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgba(0,191,99,.35);
+  background: rgba(255,255,255,.06);
+  margin-top: 10px;
+}
+.export-busy-bar::before {
+  content: "";
+  display: block;
+  height: 100%;
+  width: 35%;
+  background: #00bf63;
+  border-radius: 999px;
+  animation: exportBusy 1.1s infinite ease-in-out;
+}
+@keyframes exportBusy {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(320%); }
+}
+
+/* Device Availability recovery cards */
+.selection-toolbar .action-chip {
+  min-width: 190px;
+  min-height: 95px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  border-radius: 16px;
+  padding: 16px 18px;
+  text-align: left;
+}
+
+.selection-toolbar .action-chip span:first-child {
+  grid-column: 1;
+  grid-row: 1;
+  opacity: .85;
+}
+
+.selection-toolbar .action-chip span:nth-child(2) {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.selection-toolbar .action-chip .count {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+/* Force Device Availability action cards to match AP Uplink card language */
+.selection-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.selection-toolbar .section-label,
+.selection-toolbar .section-help,
+.selection-toolbar .selected-badge,
+.selection-toolbar .selection-mini-actions {
+  grid-column: 1 / -1;
+}
+
+.selection-toolbar .action-chip {
+  width: 100%;
+  min-height: 110px;
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  text-align: left;
+}
+
+.selection-toolbar .action-chip span:nth-child(2) {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.selection-toolbar .action-chip .count {
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.mini-metric-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 10px 0;
+}
+
+.mini-metric-card {
+  border: 1px solid rgba(0,191,99,.28);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(0,0,0,.18);
+}
+
+.mini-metric-value {
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.mini-metric-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: rgba(255,255,255,.68);
+}
+
+/* Hard fix: warning cards were hiding metric values */
+.metric-card.warning .metric-value {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #ffffff !important;
+  font-size: 34px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  position: relative !important;
+  z-index: 5 !important;
+  text-shadow: 0 0 10px rgba(0,0,0,.7) !important;
+}
+
+.metric-card.warning {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+.workflow-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0;
+  color: rgba(255,255,255,.78);
+  font-weight: 800;
+}
+
+.workflow-step {
+  border: 1px solid rgba(0,191,99,.3);
+  background: rgba(0,0,0,.18);
+  border-radius: 999px;
+  padding: 8px 14px;
+}
+
+.workflow-arrow {
+  color: rgba(255,255,255,.45);
+}
+
+.workflow-cards .action-card {
+  min-height: 150px;
+}
+
+.action-card-cta {
+  margin-top: 12px;
+  display: inline-block;
+  font-weight: 900;
+  color: #d7ff31;
+}
+
+.action-card:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+  filter: grayscale(.35);
+}
+
+.toolbar button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}

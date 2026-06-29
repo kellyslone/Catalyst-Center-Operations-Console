@@ -231,6 +231,27 @@ def build_device_recovery_context():
 @app.route("/")
 def dashboard():
     context = build_device_recovery_context()
+
+    ap_rows = getattr(state, "AP_UPLINK_ROWS", [])
+    ap_summary = build_summary(ap_rows, getattr(state, "AP_UPLINK_FAILURES", [])) if ap_rows else {}
+
+    context.update({
+        "ap_uplink_total": ap_summary.get("total_aps", 0),
+        "ap_uplink_attention": (
+            ap_summary.get("ap_suspected", 0)
+            + len([
+                row for row in getattr(state, "AP_UPLINK_DIAGNOSTICS", [])
+                if row.get("Bounce Candidate") == "Yes"
+            ])
+        ),
+        "ap_uplink_suspected": ap_summary.get("ap_suspected", 0),
+        "ap_uplink_bounce_candidates": len([
+            row for row in getattr(state, "AP_UPLINK_DIAGNOSTICS", [])
+            if row.get("Bounce Candidate") == "Yes"
+        ]),
+        "ap_uplink_last_refresh": getattr(state, "AP_UPLINK_LAST_REFRESH_TIME", None),
+    })
+
     return render_template("index.html", **context)
 
 
@@ -272,6 +293,10 @@ def ap_uplink_health():
         diagnostics=state.AP_UPLINK_DIAGNOSTICS,
         last_refresh=state.AP_UPLINK_LAST_REFRESH_TIME,
         last_export=state.AP_UPLINK_LAST_EXPORT_FILE,
+        bounce_candidate_count=len([
+            row for row in state.AP_UPLINK_DIAGNOSTICS
+            if row.get("Bounce Candidate") == "Yes"
+        ]),
     )
 
 
@@ -305,7 +330,7 @@ def export_ap_uplink_health():
 
 
 @app.route("/ap-uplink-health/export-worklist")
-def export_access_layer_worklist():
+def export_ap_uplink_worklist():
     output_file = create_access_layer_worklist_workbook(
         output_dir=__import__("config_loader").RESULTS_DIR,
         ap_rows=state.AP_UPLINK_ROWS,
@@ -348,7 +373,7 @@ def export():
 
 @app.route("/start-refresh-job", methods=["POST"])
 def start_refresh_job():
-    job_id = create_job("Refresh Inventory", reload_dashboard=True)
+    job_id = create_job("Refresh Inventory", reload_dashboard=False)
     run_thread(run_refresh_job, job_id)
     return jsonify({"ok": True, "job_id": job_id})
 
@@ -357,7 +382,7 @@ def start_refresh_job():
 def start_validate_job():
     payload = request.get_json(silent=True) or {}
     keys = payload.get("device_keys", [])
-    job_id = create_job("Validate Selected Ports", reload_dashboard=True)
+    job_id = create_job("Validate Selected Ports", reload_dashboard=False)
     run_thread(run_validation_job, job_id, keys)
     return jsonify({"ok": True, "job_id": job_id})
 
@@ -374,7 +399,7 @@ def start_bounce_job():
 
     delay_seconds = max(0, min(delay_seconds, 300))
 
-    job_id = create_job("Bounce Selected Ports", reload_dashboard=True)
+    job_id = create_job("Bounce Selected Ports", reload_dashboard=False)
     run_thread(run_bounce_job, job_id, keys, delay_seconds)
     return jsonify({"ok": True, "job_id": job_id})
 
@@ -388,7 +413,7 @@ def start_delete_job():
     if confirm_text != "DELETE":
         return jsonify({"ok": False, "error": "Confirmation text did not match DELETE."})
 
-    job_id = create_job("Delete Selected Devices", reload_dashboard=True)
+    job_id = create_job("Delete Selected Devices", reload_dashboard=False)
     run_thread(run_delete_job, job_id, keys)
     return jsonify({"ok": True, "job_id": job_id})
 
@@ -430,6 +455,19 @@ def start_ap_uplink_health_bounce_job():
     run_thread(run_ap_uplink_health_bounce_job, job_id, target_keys, delay_seconds)
 
     return jsonify({"ok": True, "job_id": job_id})
+
+
+
+@app.route("/debug/ap-uplink-summary")
+def debug_ap_uplink_summary():
+    from collections import Counter
+    analyzed = analyze_rows(state.AP_UPLINK_ROWS)
+    return {
+        "raw_rows": len(state.AP_UPLINK_ROWS),
+        "summary": build_summary(state.AP_UPLINK_ROWS, state.AP_UPLINK_FAILURES),
+        "meets_expected_speed": dict(Counter(row.get("Meets Expected Speed") for row in state.AP_UPLINK_ROWS)),
+        "health_buckets": dict(Counter(row.get("Health Bucket") for row in analyzed)),
+    }
 
 
 @app.route("/job-status/<job_id>")

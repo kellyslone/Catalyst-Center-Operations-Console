@@ -74,7 +74,6 @@ function showJobPanel(title){
   document.getElementById("progressBar").style.width="0%";
   document.getElementById("jobLog").innerText="";
   document.getElementById("resultsBody").innerHTML="";
-  document.getElementById("inlineJobPanel").scrollIntoView({behavior:"smooth",block:"center"});
 }
 async function startJob(endpoint,payload,title,redirectUrl=null){
   currentJobRedirect=redirectUrl;
@@ -133,12 +132,12 @@ async function pollJob(){
   setTimeout(pollJob,1000);
 }
 function startRefresh(){
-  startJob("/start-refresh-job",{},"Refresh Inventory");
+  startJob("/start-refresh-job", {}, "Device Availability Analysis", "/device-recovery");
 }
 function startValidate(){
   const keys=selectedKeys();
   if(keys.length===0) return alert("Select at least one AP to validate.");
-  startJob("/start-validate-job",{device_keys:keys},"Validate Selected Ports");
+  startJob("/start-validate-job",{device_keys:keys},"Validate Selected Ports","/device-recovery");
 }
 function startBounce(){
   const keys=selectedKeys();
@@ -147,14 +146,14 @@ function startBounce(){
   if(delay===null) return;
   const confirmText=prompt("Type BOUNCE to shut/no-shut selected AP switchports.");
   if(confirmText!=="BOUNCE") return alert("No action taken.");
-  startJob("/start-bounce-job",{device_keys:keys,confirm_text:confirmText,delay_seconds:parseInt(delay||"0")},"Bounce Selected Ports");
+  startJob("/start-bounce-job",{device_keys:keys,confirm_text:confirmText,delay_seconds:parseInt(delay||"10")},"Bounce Selected Ports","/device-recovery");
 }
 function startDelete(){
   const keys=selectedKeys();
   if(keys.length===0) return alert("Select at least one AP/device to delete.");
   const confirmText=prompt("Type DELETE to remove selected records from Catalyst Center.");
   if(confirmText!=="DELETE") return alert("No action taken.");
-  startJob("/start-delete-job",{device_keys:keys,confirm_text:confirmText},"Delete Selected Devices");
+  startJob("/start-delete-job",{device_keys:keys,confirm_text:confirmText},"Delete Selected Devices","/device-recovery");
 }
 function exportXlsx(){window.location.href="/export";}
 function sortTable(tableId,colIndex,header){
@@ -202,7 +201,7 @@ function startApUplinkRefresh(){
 }
 
 window.addEventListener("DOMContentLoaded",()=>{
-  const apUplinkHost=document.querySelector("[data-access-layer-rows]");
+  const apUplinkHost=document.querySelector("[data-ap-uplink-rows]");
   if(!apUplinkHost) return;
 
   const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
@@ -287,19 +286,7 @@ function filterApUplinkBucket(bucket){
 }
 
 window.addEventListener("DOMContentLoaded",()=>{
-  const apUplinkHost=document.querySelector("[data-access-layer-rows]");
-  if(!apUplinkHost) return;
-
-  const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
-  const lastRefresh=apUplinkHost.dataset.apUplinkLastRefresh || "";
-
-  if(rows > 0 && lastRefresh){
-    filterApUplinkBucket("AP Suspected");
-  }
-});
-
-window.addEventListener("DOMContentLoaded",()=>{
-  const apUplinkHost=document.querySelector("[data-access-layer-rows]");
+  const apUplinkHost=document.querySelector("[data-ap-uplink-rows]");
   if(!apUplinkHost) return;
 
   const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
@@ -360,4 +347,43 @@ function startApUplinkBounce(){
     "AP Uplink Guarded Bounce",
     "/ap-uplink-health"
   );
+}
+
+function selectApUplinkActionApSuspected(){
+  filterApUplinkBucket("AP Suspected");
+  selectApUplinkApSuspected();
+}
+
+function selectApUplinkActionBounceCandidates(){
+  selectApUplinkBounceCandidates();
+}
+
+function showExportBusy(label){
+  const panel=document.getElementById("exportBusyPanel");
+  const text=document.getElementById("exportBusyText");
+  if(panel && text){
+    text.innerText=label || "Generating export...";
+    panel.style.display="block";
+    setTimeout(()=>{
+      text.innerText="Report download should be complete.";
+    }, 2500);
+    setTimeout(()=>{
+      panel.style.display="none";
+    }, 7000);
+  }
+}
+
+function showExportBusy(label){
+  const panel=document.getElementById("exportBusyPanel");
+  const text=document.getElementById("exportBusyText");
+  if(panel && text){
+    text.innerText=label || "Generating export...";
+    panel.style.display="block";
+    setTimeout(()=>{
+      text.innerText="Report download should be complete.";
+    }, 2500);
+    setTimeout(()=>{
+      panel.style.display="none";
+    }, 7000);
+  }
 }

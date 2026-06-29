@@ -4,7 +4,7 @@
 
 Initial public release.
 
-- Device Recovery workflow
+- Device Availability workflow
 - Catalyst Center inventory validation
 - Switchport evidence collection
 - Guarded recovery actions

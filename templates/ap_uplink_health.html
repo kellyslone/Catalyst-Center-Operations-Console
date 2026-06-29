@@ -3,15 +3,15 @@
 <script src="{{ url_for('static', filename='app.js') }}"></script>
 {% endblock %}
 {% block body %}
-<div class="container" data-access-layer-rows="{{ summary.total_aps }}" data-access-layer-last-refresh="{{ last_refresh or '' }}">
+<div class="container" data-ap-uplink-rows="{{ summary.get('total_aps', 0) }}" data-ap-uplink-last-refresh="{{ last_refresh or '' }}">
   <div class="status-strip">
     <div>
       <div class="eyebrow">AP Uplink Health</div>
-      <div class="status-title">AP speed validation, interface diagnostics, and AP-side troubleshooting.</div>
+      <div class="status-title">Analyze AP Ethernet uplinks, diagnose faults, and recover validated candidates.</div>
       <p>Default view shows AP-suspected issues. Exports include full report and field worklist.</p>
     </div>
     <div class="status-metric">
-      <div class="status-number">{{ summary.total_aps }}</div>
+      <div class="status-number">{{ summary.get('total_aps', 0) }}</div>
       <div class="status-label">APs Checked</div>
     </div>
     <div class="status-refresh">
@@ -21,14 +21,21 @@
   </div>
 
   <div class="toolbar">
-    <button onclick="startApUplinkRefresh()">Refresh AP Uplink Health</button>
-    <a class="button secondary" href="{{ url_for('export_ap_uplink_health') }}">Export Full</a>
-    <a class="button secondary" href="{{ url_for('export_access_layer_worklist') }}">Export Worklist</a>
     <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
+    <button onclick="startApUplinkRefresh()">Analyze</button>
+    <a class="button secondary" href="{{ url_for('export_ap_uplink_health') }}" onclick="showExportBusy('Generating full AP Uplink export...')">Export Full</a>
+    <a class="button secondary" href="{{ url_for('export_ap_uplink_worklist') }}" onclick="showExportBusy('Generating AP Uplink worklist...')">Export Worklist</a>
     <a class="button secondary" href="{{ url_for('ap_uplink_health_help') }}" target="_blank">Help</a>
-    <input id="filterBox" type="search" placeholder="Filter text..." onkeyup="filterText()">
+    <input id="filterBox" type="search" placeholder="Search AP, switch, port..." onkeyup="filterText()">
   </div>
 
+
+
+  <div id="exportBusyPanel" class="box" style="display:none;">
+    <strong id="exportBusyText">Generating export...</strong>
+    <div class="small">Your download should appear when the workbook is ready.</div>
+    <div class="export-busy-bar"></div>
+  </div>
 
   <div id="inlineJobPanel" class="box" style="display:none;">
     <h3 id="jobPanelTitle">Action Status</h3>
@@ -49,41 +56,43 @@
   {% endif %}
 
   <div class="metric-grid">
-    <div class="metric-card"><div class="metric-value">{{ summary.passed }}</div><div class="metric-label">Passed</div></div>
-    <div class="metric-card attention"><div class="metric-value">{{ summary.ap_suspected }}</div><div class="metric-label">AP Suspected</div></div>
-    <div class="metric-card critical"><div class="metric-value">{{ summary.below_1g }}</div><div class="metric-label">Below 1G</div></div>
-    <div class="metric-card warning"><div class="metric-value">{{ summary.cable_path }}</div><div class="metric-label">Cable/Path</div></div>
-    <div class="metric-card warning"><div class="metric-value">{{ summary.port_bottleneck }}</div><div class="metric-label">Port Bottleneck</div></div>
-    <div class="metric-card"><div class="metric-value">{{ summary.unknown }}</div><div class="metric-label">Unknown</div></div>
-    <div class="metric-card"><div class="metric-value">{{ summary.switch_failures }}</div><div class="metric-label">Switch Failures</div></div>
-    <div class="metric-card attention"><div class="metric-value">{{ summary.interactive_targets }}</div><div class="metric-label">Interactive Targets</div></div>
+    <div class="metric-card"><div class="metric-value">{{ summary.get('passed', 0) }}</div><div class="metric-label">Passed</div></div>
+    <div class="metric-card attention"><div class="metric-value">{{ summary.get('ap_suspected', 0) }}</div><div class="metric-label">AP Suspected</div></div>
+    <div class="metric-card critical"><div class="metric-value">{{ summary.get('below_1g', 0) }}</div><div class="metric-label">Below 1G</div></div>
+    <div class="metric-card warning"><div class="metric-value">{{ summary['cable_path'] }}</div><div class="metric-label">Cable/Path</div></div>
+    <div class="metric-card warning"><div class="metric-value">{{ summary['port_bottleneck'] }}</div><div class="metric-label">Port Bottleneck</div></div>
+    <div class="metric-card"><div class="metric-value">{{ summary.get('unknown', 0) }}</div><div class="metric-label">Unknown</div></div>
+    <div class="metric-card"><div class="metric-value">{{ summary.get('switch_failures', 0) }}</div><div class="metric-label">Switch Failures</div></div>
+    <div class="metric-card attention"><div class="metric-value">{{ summary.get('interactive_targets', 0) }}</div><div class="metric-label">Interactive Targets</div></div>
   </div>
 
-  <details class="box" open>
-    <summary><strong>Workflow Scope</strong></summary>
-    <p>
-      The table below reports all AP speed findings. Future diagnostics and TDR buttons will only target
-      <strong>AP Suspected</strong> rows. Below 1G, Cable/Path, Port Bottleneck, and Unknown findings are reported
-      for visibility but are not default interactive targets.
-    </p>
-  </details>
-
-  <div class="toolbar filter-toolbar">
-    <div class="section-label">AP Uplink Views</div>
-    <button class="view-chip show-all" onclick="filterApUplinkBucket('ALL')">Show All</button>
-    <button class="view-chip" onclick="filterApUplinkBucket('AP Suspected')">AP Suspected</button>
-    <button class="view-chip" onclick="filterApUplinkBucket('Below 1G')">Below 1G</button>
-    <button class="view-chip" onclick="filterApUplinkBucket('Cable/Path')">Cable/Path</button>
-    <button class="view-chip" onclick="filterApUplinkBucket('Port Bottleneck')">Port Bottleneck</button>
-    <button class="view-chip" onclick="filterApUplinkBucket('Unknown')">Unknown</button>
-    <button class="view-chip" onclick="filterApUplinkBucket('Passed')">Passed</button>
+  <div class="workflow-strip">
+    <div class="workflow-step">1. Analyze</div>
+    <div class="workflow-arrow">→</div>
+    <div class="workflow-step">2. Run TDR</div>
+    <div class="workflow-arrow">→</div>
+    <div class="workflow-step">3. Bounce Candidates</div>
   </div>
 
-  <div class="toolbar selection-toolbar">
-    <div class="section-label">AP Suspected Actions</div>
-    <button class="secondary" onclick="selectApUplinkApSuspected()">Select AP Suspected</button>
-    <button class="secondary" onclick="clearApUplinkSelection()">Clear Selection</button>
-    <button class="warning" onclick="startApUplinkDiagnostics()">Run Diagnostics/TDR on Selected</button>\n    <button class="secondary" onclick="selectApUplinkBounceCandidates()">Select Bounce Candidates</button>\n    <button class="danger" onclick="startApUplinkBounce()">Bounce Selected Candidates</button>
+  <div class="action-card-grid workflow-cards">
+    <button class="action-card attention" onclick="selectApUplinkActionApSuspected()">
+      <div class="action-card-value">{{ summary.get('ap_suspected', 0) }}</div>
+      <div class="action-card-title">AP Suspected</div>
+      <div class="action-card-desc">Select/filter targets for diagnostics and TDR.</div>
+      <div class="action-card-cta">Select AP Suspected</div>
+    </button>
+
+    <button class="action-card critical" onclick="selectApUplinkActionBounceCandidates()" {% if not bounce_candidate_count %}disabled{% endif %}>
+      <div class="action-card-value">{{ bounce_candidate_count or 0 }}</div>
+      <div class="action-card-title">Bounce Candidates</div>
+      <div class="action-card-desc">Diagnostics-confirmed candidates only.</div>
+      <div class="action-card-cta">{% if bounce_candidate_count %}Select Bounce Candidates{% else %}Waiting for diagnostics{% endif %}</div>
+    </button>
+  </div>
+
+  <div class="toolbar ap-uplink-actions">
+    <button class="warning" onclick="startApUplinkDiagnostics()">Run Diagnostics/TDR on Selected</button>
+    <button class="danger" onclick="startApUplinkBounce()" {% if not bounce_candidate_count %}disabled{% endif %}>Bounce Selected Candidates</button>
     <span class="selected-badge">Selected: <strong id="apUplinkSelectedCount">0</strong></span>
   </div>
 

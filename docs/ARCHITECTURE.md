@@ -50,7 +50,7 @@ CCOC is moving from a single workflow into a module-based operations console.
 
 Planned top-level modules:
 
-- Device Recovery
+- Device Availability
 - AP Uplink Health
 - Wireless Hardware
 - Inventory

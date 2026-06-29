@@ -1,38 +1,67 @@
 {% extends "base.html" %}
 {% block body %}
 <div class="container">
-  <div class="status-strip">
+
+  <div class="dashboard-hero compact-dashboard">
     <div>
       <div class="eyebrow">Operations Dashboard</div>
-      <div class="status-title">Catalyst Center Operations Console</div>
-      <p>Find it. Verify it. Recover it.</p>
+      <div class="dashboard-title">Network Overview</div>
+      <p>Current cached results from CCOC modules. Open a module to analyze or take guarded action.</p>
     </div>
   </div>
 
-  <div class="module-grid">
-    <a class="module-card" href="{{ url_for('device_recovery') }}">
-      <div class="module-title">Device Recovery</div>
-      <div class="module-desc">Recover unreachable APs using Catalyst Center inventory, switchport evidence, validation, guarded bounce, and cleanup reporting.</div>
-      <div class="module-metric">{{ total }} unreachable APs</div>
-    </a>
-
-    <a class="module-card" href="{{ url_for('ap_uplink_health') }}">
-      <div class="module-title">AP Uplink Health</div>
-      <div class="module-desc">Validate AP negotiated speed, expected uplink capability, switchport health, interface errors, and AP-side diagnostics.</div>
-      <div class="module-metric">v1.1 development</div>
-    </a>
-
-    <a class="module-card disabled" href="#">
-      <div class="module-title">Wireless Hardware</div>
-      <div class="module-desc">AP lifecycle, model visibility, Wi-Fi generation reporting, and refresh planning.</div>
-      <div class="module-metric">Coming soon</div>
-    </a>
-
-    <a class="module-card" href="{{ url_for('help_page') }}">
-      <div class="module-title">Help / README</div>
-      <div class="module-desc">Configuration, workflows, safety notes, troubleshooting, and project documentation.</div>
-      <div class="module-metric">Documentation</div>
-    </a>
+  <div class="metric-grid">
+    <div class="metric-card critical">
+      <div class="metric-value">{{ total }}</div>
+      <div class="metric-label">Unavailable Devices</div>
+    </div>
+    <div class="metric-card attention">
+      <div class="metric-value">{{ ap_uplink_attention or 0 }}</div>
+      <div class="metric-label">AP Uplink Actions</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-value">{{ ap_uplink_total or 0 }}</div>
+      <div class="metric-label">APs Evaluated</div>
+    </div>
   </div>
+
+  <h3>Modules</h3>
+
+  <div class="console-module-grid">
+    <div class="console-module-card">
+      <div class="module-kicker">Availability</div>
+      <div class="console-module-title">Device Availability</div>
+      <div class="console-module-number">{{ total }}</div>
+      <div class="console-module-label">Unavailable Devices</div>
+      <div class="console-module-meta">Last collection: {{ last_refresh or "Never" }}</div>
+      <div class="console-module-actions">
+        <a class="button" href="{{ url_for('device_recovery') }}">Open</a>
+        <a class="button secondary" href="{{ url_for('device_recovery_help') }}">Help</a>
+      </div>
+    </div>
+
+    <div class="console-module-card">
+      <div class="module-kicker">Analyze • Diagnose • Recover</div>
+      <div class="console-module-title">AP Uplink Health</div>
+      <div class="console-module-number">{{ ap_uplink_attention or 0 }}</div>
+      <div class="console-module-label">Actionable Items</div>
+      <div class="mini-metric-row">
+        <div class="mini-metric-card">
+          <div class="mini-metric-value">{{ ap_uplink_suspected or 0 }}</div>
+          <div class="mini-metric-label">AP Suspected</div>
+        </div>
+        <div class="mini-metric-card">
+          <div class="mini-metric-value">{{ ap_uplink_bounce_candidates or 0 }}</div>
+          <div class="mini-metric-label">Bounce Candidates</div>
+        </div>
+      </div>
+      <div class="console-module-meta">Last collection: {{ ap_uplink_last_refresh or "Never" }}</div>
+      <div class="console-module-actions">
+        <a class="button" href="{{ url_for('ap_uplink_health') }}">Open</a>
+        <a class="button secondary" href="{{ url_for('ap_uplink_health_help') }}">Help</a>
+      </div>
+    </div>
+  </div>
+
 </div>
 {% endblock %}

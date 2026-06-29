@@ -71,7 +71,7 @@ def classify_row(row: dict[str, Any]) -> str:
 
 def add_analysis_fields(row: dict[str, Any]) -> dict[str, Any]:
     analyzed = dict(row)
-    bucket = classify_row(analyzed)
+    bucket = analyzed.get("Health Bucket") or classify_row(analyzed)
 
     analyzed["Health Bucket"] = bucket
     analyzed["Interactive Action Eligible"] = "Yes" if bucket == "AP Suspected" else "No"
