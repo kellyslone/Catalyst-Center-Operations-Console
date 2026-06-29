@@ -9,7 +9,7 @@ from pathlib import Path
 
 SCRIPT_NAME = "Catalyst Center Operations Console"
 SCRIPT_FILE = "ccoc.py"
-SCRIPT_VERSION = "1.0.0"
+SCRIPT_VERSION = "v0.7.0-beta"
 
 ORGANIZATION_NAME = ""
 APP_DISPLAY_NAME = "Catalyst Center Operations Console"
@@ -40,7 +40,7 @@ TDR_DELAY_SECONDS = 10
 LOG_LEVEL = "INFO"
 
 # Future hosted authentication placeholders.
-# These are not active in v1.0.0.
+# These are not active in v0.7.0-beta.
 USE_LDAP = False
 LDAP_SERVER = ""
 LDAP_DOMAIN = ""

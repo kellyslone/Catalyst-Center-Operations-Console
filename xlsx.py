@@ -13,7 +13,7 @@ LinkedIn:
     https://www.linkedin.com/in/kelly-slone-57369484/
 
 Version:
-    1.0.0
+    v0.7.0-beta
 
 License:
     MIT

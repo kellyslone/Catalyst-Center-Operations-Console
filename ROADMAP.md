@@ -1,6 +1,6 @@
 # Catalyst Center Operations Console Roadmap
 
-## v1.0.0
+## v0.7.0-beta
 
 Initial public release.
 

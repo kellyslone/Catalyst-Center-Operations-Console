@@ -13,7 +13,7 @@ LinkedIn:
     https://www.linkedin.com/in/kelly-slone-57369484/
 
 Version:
-    1.0.0
+    v0.7.0-beta
 
 License:
     MIT
@@ -31,7 +31,7 @@ Script Name: ccoc.py
 Author: Kelly Slone
 Email: kelly.slone@marshall.edu
 
-Version: 6.0.0
+Version: v0.7.0-beta
 Created: 2026-06-25
 Last Modified: 2026-06-25
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0
+## v0.7.0-beta
 
 Initial public release of Catalyst Center Operations Console (CCOC).
 
