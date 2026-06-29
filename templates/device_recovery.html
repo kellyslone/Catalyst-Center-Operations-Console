@@ -22,26 +22,49 @@
 
   <div class="toolbar">
     <a class="button secondary" href="{{ url_for('dashboard') }}">Dashboard</a>
-    <button onclick="startRefresh()">Analyze</button>
+    <button onclick="startRefresh()">Refresh Assessment</button>
     <button onclick="showExportBusy('Generating Device Availability export...'); exportXlsx()" class="secondary">Export</button>
     <a class="button secondary" href="{{ url_for('device_recovery_help') }}" target="_blank">Help</a>
     <input id="filterBox" type="search" placeholder="Search hostname, switch, port..." onkeyup="filterText()">
   </div>
 
-  <div class="toolbar selection-toolbar">
-    <div class="section-label">Recommendations</div>
-    <div class="section-help">Select an action card to filter and select matching devices.</div>
-    <button class="secondary" onclick="clearSelection()">Clear Selection</button>
-    <label><input type="checkbox" onclick="toggleAll(this)"> Select All Visible</label>
+  <div class="operator-banner">
+    {% if total %}
+      <div class="operator-status attention">Next: Validate unavailable devices.</div>
+      <div class="operator-copy">{{ total }} unavailable device{% if total != 1 %}s{% endif %} found. Select a recovery queue, validate evidence, then run guarded recovery actions.</div>
+      {% if last_action %}
+      <div class="queue-history">Last action: {{ last_action }}</div>
+      {% endif %}
+    {% else %}
+      <div class="operator-status done">No unavailable devices currently loaded.</div>
+      <div class="operator-copy">Run Refresh Assessment to collect current Catalyst Center availability data.</div>
+    {% endif %}
+  </div>
+
+  <div class="triage-panel">
+    <div class="section-label">Recommendation Categories</div>
+    <div class="section-help">Select one or more categories to filter and select matching unavailable devices.</div>
+
+    <div class="triage-card-grid compact-triage-grid">
     {% for state, css, icon, short in state_buttons if short != "Review" %}
-      <button class="{{ css }} action-chip" onclick="selectState('{{ state }}')">
-        <span>{{ icon }}</span><span>{{ short }}</span><span class="count" data-count-state="{{ state }}">{{ state_counts.get(state, 0) }}</span>
+      <button class="triage-card compact-triage-card {{ css }}" onclick="toggleTriageState('{{ state }}', this)">
+        <div class="triage-card-icon">{{ icon }}</div>
+        <div class="triage-card-title">{{ short }}</div>
+        <div class="triage-card-count" data-count-state="{{ state }}">{{ state_counts.get(state, 0) }}</div>
       </button>
     {% endfor %}
-    <span class="selected-badge">Selected: <strong id="selectedCount">0</strong></span>
-    <span class="small" id="selectionFlash" style="transition:opacity .3s;opacity:.75;"></span>
+    </div>
+
+    <div class="queue-status">
+      <span>Selected: <strong id="selectedCount">0</strong></span>
+      <button class="secondary mini-button" onclick="clearTriageFilters()">Clear Filters</button>
+      <label><input type="checkbox" onclick="toggleAll(this)"> Select All Visible</label>
+      <span class="small" id="selectionFlash" style="transition:opacity .3s;opacity:.75;"></span>
+      <span id="activeTriageLabel">Showing all unavailable devices.</span>
+    </div>
   </div>
-    <div class="section-help"><div id="exportBusyPanel" class="box" style="display:none;">
+
+  <div id="exportBusyPanel" class="box" style="display:none;">
     <strong id="exportBusyText">Generating export...</strong>
     <div class="small">Your download should appear when the workbook is ready.</div>
     <div class="export-busy-bar"></div>
@@ -61,15 +84,8 @@
     </div>
   </div>
 
-  {% if last_action %}
-  <div class="box">
-    <h3>Last Action</h3>
-    <div class="mono">{{ last_action }}</div>
-  </div>
-  {% endif %}
-
   <div class="toolbar">
-    <button class="requires-data" onclick="startValidate()">Validate Selected Ports</button>
+    <button class="requires-data" onclick="startValidate()">Verify Selected Evidence</button>
     <button class="requires-data warning" onclick="startBounce()">Bounce Selected Ports</button>
     <button class="requires-data danger" onclick="startDelete()">Delete Selected Devices</button>
   </div>
@@ -78,15 +94,17 @@
   <div class="box">Last XLSX export: <span class="mono">{{ last_export }}</span></div>
   {% endif %}
 
-  <h3>Model Summary</h3>
-  <div class="table-wrap">
-    <table id="modelTable">
-      <thead><tr><th onclick="sortTable('modelTable',0,this)">Platform / Model</th><th onclick="sortTable('modelTable',1,this)">Count</th></tr></thead>
-      <tbody>{% for model,count in model_summary %}<tr><td>{{ model }}</td><td>{{ count }}</td></tr>{% endfor %}</tbody>
-    </table>
-  </div>
+  <details class="box">
+    <summary><strong>Device Model Summary</strong></summary>
+    <div class="table-wrap">
+      <table id="modelTable">
+        <thead><tr><th onclick="sortTable('modelTable',0,this)">Platform / Model</th><th onclick="sortTable('modelTable',1,this)">Count</th></tr></thead>
+        <tbody>{% for model,count in model_summary %}<tr><td>{{ model }}</td><td>{{ count }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </details>
 
-  <h3>Recovery Inventory</h3>
+  <h3>Current Worklist</h3>
   <div class="table-wrap">
     <table id="deviceTable">
       <thead>

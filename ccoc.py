@@ -405,7 +405,7 @@ def start_bounce_job():
     payload = request.get_json(silent=True) or {}
     keys = payload.get("device_keys", [])
     confirm_text = payload.get("confirm_text", "")
-    delay_seconds = int(payload.get("delay_seconds", 10))
+    delay_seconds = int(payload.get("delay_seconds", 0))
 
     if confirm_text != "BOUNCE":
         return jsonify({"ok": False, "error": "Confirmation text did not match BOUNCE."})
@@ -456,7 +456,7 @@ def start_ap_uplink_health_bounce_job():
     data = request.get_json(silent=True) or {}
     target_keys = data.get("target_keys", [])
     confirm_text = data.get("confirm_text", "")
-    delay_seconds = int(data.get("delay_seconds", 10) or 10)
+    delay_seconds = int(data.get("delay_seconds", 0) or 0)
 
     if confirm_text != "BOUNCE":
         return jsonify({"ok": False, "error": "Confirmation failed."})

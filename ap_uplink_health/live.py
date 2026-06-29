@@ -309,7 +309,7 @@ def bounce_access_layer_target(
     target: dict[str, Any],
     username: str,
     password: str,
-    delay_seconds: int = 10,
+    delay_seconds: int = 0,
 ) -> tuple[bool, str]:
     """
     Bounce a selected AP switchport.

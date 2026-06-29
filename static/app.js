@@ -146,11 +146,11 @@ function startValidate(){
 function startBounce(){
   const keys=selectedKeys();
   if(keys.length===0) return alert("Select at least one AP port to bounce.");
-  const delay=prompt("Bounce delay in seconds? Enter 0 for immediate no-shut, or use 10 as default.","10");
+  const delay=prompt("Bounce delay in seconds? Use 0 for immediate no-shut.","0");
   if(delay===null) return;
   const confirmText=prompt("Type BOUNCE to shut/no-shut selected AP switchports.");
   if(confirmText!=="BOUNCE") return alert("No action taken.");
-  startJob("/start-bounce-job",{device_keys:keys,confirm_text:confirmText,delay_seconds:parseInt(delay||"10")},"Bounce Selected Ports","/device-recovery");
+  startJob("/start-bounce-job",{device_keys:keys,confirm_text:confirmText,delay_seconds:parseInt(delay||"0")},"Bounce Selected Ports","/device-recovery");
 }
 function startDelete(){
   const keys=selectedKeys();
@@ -332,7 +332,7 @@ function startApUplinkBounce(){
   const targets=apUplinkSelectedTargets();
   if(targets.length===0) return alert("Select at least one diagnostics-confirmed bounce candidate.");
 
-  const delay=prompt("Bounce delay in seconds? Use 10 as default.", "10");
+  const delay=prompt("Bounce delay in seconds? Use 0 for immediate no-shut.", "0");
   if(delay===null) return;
 
   const confirmText=prompt("Guardrail: Only diagnostics-confirmed bounce candidates should be bounced. Type BOUNCE to continue.");
@@ -340,7 +340,7 @@ function startApUplinkBounce(){
 
   startJob(
     "/start-ap-uplink-health-bounce-job",
-    {target_keys: targets, confirm_text: confirmText, delay_seconds: parseInt(delay || "10")},
+    {target_keys: targets, confirm_text: confirmText, delay_seconds: parseInt(delay || "0")},
     "AP Uplink Guarded Bounce",
     "/ap-uplink-health"
   );
@@ -374,3 +374,60 @@ function showExportBusy(label){
   }
 }
 
+
+const ccocActiveTriageStates = new Set();
+
+function updateActiveTriageLabel(){
+  const label=document.getElementById("activeTriageLabel");
+  if(!label) return;
+
+  if(ccocActiveTriageStates.size===0){
+    label.innerText="Showing all unavailable devices.";
+  } else {
+    label.innerText="Showing: " + Array.from(ccocActiveTriageStates).join(", ");
+  }
+}
+
+function applyTriageFilters(){
+  const active=ccocActiveTriageStates;
+  const rows=document.querySelectorAll("#deviceTable tbody tr");
+
+  rows.forEach(row=>{
+    const state=row.dataset.state || "";
+    const visible=active.size===0 || active.has(state);
+    row.style.display=visible ? "" : "none";
+
+    const cb=row.querySelector('input[name="device_key"]');
+    if(cb && active.size>0){
+      cb.checked=visible;
+    } else if(cb && active.size===0){
+      cb.checked=false;
+    }
+  });
+
+  document.querySelectorAll(".triage-card").forEach(card=>{
+    const title=card.querySelector(".triage-card-title")?.innerText || "";
+    card.classList.toggle("active", Array.from(active).some(state => state.includes(title)));
+  });
+
+  updateSelectedCount();
+  updateActiveTriageLabel();
+}
+
+function toggleTriageState(state, button){
+  if(ccocActiveTriageStates.has(state)){
+    ccocActiveTriageStates.delete(state);
+    if(button) button.classList.remove("active");
+  } else {
+    ccocActiveTriageStates.add(state);
+    if(button) button.classList.add("active");
+  }
+
+  applyTriageFilters();
+}
+
+function clearTriageFilters(){
+  ccocActiveTriageStates.clear();
+  document.querySelectorAll(".triage-card").forEach(card=>card.classList.remove("active"));
+  applyTriageFilters();
+}

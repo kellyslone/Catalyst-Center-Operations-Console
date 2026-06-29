@@ -1623,3 +1623,104 @@ tr:hover{background:rgba(0,172,62,.09)}
   font-size: 13px;
   font-weight: 700;
 }
+
+.triage-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.triage-card {
+  text-align: left;
+  min-height: 120px;
+  border-radius: 16px;
+  padding: 14px 16px;
+  border: 2px solid rgba(255,255,255,.12);
+  background: rgba(5,18,14,.92);
+  color: white;
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 6px 10px;
+  align-items: start;
+}
+
+.triage-card-icon {
+  font-size: 16px;
+  opacity: .9;
+}
+
+.triage-card-title {
+  font-size: 18px;
+  font-weight: 950;
+}
+
+.triage-card-count {
+  min-width: 32px;
+  text-align: center;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-weight: 950;
+  background: rgba(255,255,255,.18);
+}
+
+.triage-card-help {
+  grid-column: 1 / -1;
+  color: rgba(255,255,255,.72);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.triage-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 20px rgba(0,191,99,.18);
+}
+
+.triage-card.state-bounce { border-color: var(--bounce); }
+.triage-card.state-ieee { border-color: var(--ieee); }
+.triage-card.state-replacement { border-color: var(--replacement); }
+.triage-card.state-newap { border-color: var(--newap); }
+.triage-card.state-cabling { border-color: var(--cabling); }
+.triage-card.state-find { border-color: var(--find); }
+.triage-card.state-wrong { border-color: var(--red); }
+.triage-card.state-delete { border-color: var(--yellow); }
+
+.triage-panel {
+  border: 1px solid rgba(0,191,99,.24);
+  border-radius: 16px;
+  background: rgba(5,18,14,.82);
+  padding: 14px;
+  margin: 14px 0;
+}
+
+.compact-triage-grid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.compact-triage-card {
+  min-height: 74px;
+  padding: 10px 12px;
+  grid-template-columns: 20px 1fr auto;
+}
+
+.compact-triage-card .triage-card-title {
+  font-size: 14px;
+}
+
+.compact-triage-card .triage-card-count {
+  font-size: 12px;
+  min-width: 24px;
+  padding: 3px 7px;
+}
+
+.triage-card.active {
+  box-shadow: 0 0 0 2px rgba(255,255,255,.35), 0 0 24px rgba(0,191,99,.28);
+  transform: translateY(-1px);
+}
+
+.triage-panel .queue-status {
+  margin-top: 12px;
+}
