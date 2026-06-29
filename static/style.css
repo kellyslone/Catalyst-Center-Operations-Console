@@ -1453,3 +1453,135 @@ tr:hover{background:rgba(0,172,62,.09)}
   cursor: not-allowed;
   opacity: .45;
 }
+
+.workbench-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+
+.queue-card {
+  border-radius: 18px;
+  padding: 22px;
+  border: 2px solid rgba(255,255,255,.16);
+  background: rgba(7,18,14,.94);
+  box-shadow: 0 0 26px rgba(0,0,0,.32);
+}
+
+.queue-card.diagnostics-queue {
+  border-color: #ffd54a;
+}
+
+.queue-card.remediation-queue {
+  border-color: #ff4444;
+}
+
+.queue-card.muted {
+  opacity: .62;
+  filter: grayscale(.25);
+}
+
+.queue-kicker {
+  color: rgba(255,255,255,.62);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.queue-value {
+  font-size: 54px;
+  font-weight: 950;
+  line-height: 1;
+  margin-top: 12px;
+}
+
+.queue-title {
+  font-size: 22px;
+  font-weight: 900;
+  margin-top: 8px;
+}
+
+.queue-card p {
+  color: rgba(255,255,255,.72);
+  line-height: 1.45;
+}
+
+.queue-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.queue-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 12px 0 18px;
+  border: 1px solid rgba(0,191,99,.24);
+  border-radius: 14px;
+  background: rgba(0,0,0,.16);
+}
+
+.compact-health-grid .metric-card {
+  min-height: 92px;
+}
+
+.workflow-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.trail-step {
+  border-radius: 999px;
+  padding: 9px 14px;
+  font-weight: 900;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(255,255,255,.06);
+}
+
+.trail-step.done {
+  border-color: rgba(0,191,99,.65);
+  color: #d7ff31;
+}
+
+.trail-step.ready {
+  border-color: rgba(255,213,74,.85);
+  color: #ffd54a;
+}
+
+.trail-step.pending {
+  opacity: .65;
+}
+
+.queue-state {
+  margin-top: 8px;
+  font-weight: 900;
+  color: rgba(255,255,255,.78);
+}
+
+/* AP Uplink compact system health cards */
+.compact-health-grid {
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.compact-health-grid .metric-card {
+  min-height: 78px;
+  padding: 12px 14px;
+}
+
+.compact-health-grid .metric-value {
+  font-size: 26px;
+}
+
+.compact-health-grid .metric-label {
+  font-size: 10px;
+}

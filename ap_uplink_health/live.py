@@ -331,17 +331,17 @@ def bounce_access_layer_target(
     try:
         connection = connect_to_switch(switch_host, username, password)
         connection.send_command("terminal length 0")
-        connection.send_config([
-            f"interface {switch_port}",
-            "shutdown",
-        ])
+        connection.send_command("configure terminal")
+        connection.send_command(f"interface {switch_port}")
+        connection.send_command("shutdown")
+        connection.send_command("end")
 
         time.sleep(max(0, int(delay_seconds)))
 
-        connection.send_config([
-            f"interface {switch_port}",
-            "no shutdown",
-        ])
+        connection.send_command("configure terminal")
+        connection.send_command(f"interface {switch_port}")
+        connection.send_command("no shutdown")
+        connection.send_command("end")
 
         return True, f"Bounced {ap_name} on {switch_host} {switch_port}."
 

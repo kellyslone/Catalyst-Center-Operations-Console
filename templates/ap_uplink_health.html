@@ -55,7 +55,46 @@
   <div class="box">Last XLSX export: <span class="mono">{{ last_export }}</span></div>
   {% endif %}
 
-  <div class="metric-grid">
+  <div class="workflow-trail">
+    <div class="trail-step done">Analyze Complete</div>
+    <div class="trail-step {% if diagnostics_run_count %}done{% else %}pending{% endif %}">Diagnostics {{ diagnostics_status }}</div>
+    <div class="trail-step {% if bounce_candidate_count %}ready{% else %}pending{% endif %}">Remediation {{ remediation_status }}</div>
+  </div>
+
+  <div class="workbench-grid">
+    <section class="queue-card diagnostics-queue">
+      <div class="queue-kicker">Diagnostics Queue</div>
+      <div class="queue-value">{{ summary.get('ap_suspected', 0) }}</div>
+      <div class="queue-title">Awaiting diagnostics</div>
+      <div class="queue-state">Status: {{ diagnostics_status }}</div>
+      <p>These APs negotiated below expected speed. Select the queue, then run diagnostics/TDR.</p>
+      <div class="queue-actions">
+        <button onclick="selectApUplinkActionApSuspected()">Select Queue</button>
+        <button class="warning" onclick="startApUplinkDiagnostics()">Run TDR on Selected</button>
+      </div>
+    </section>
+
+    <section class="queue-card remediation-queue {% if not bounce_candidate_count %}muted{% endif %}">
+      <div class="queue-kicker">Remediation Queue</div>
+      <div class="queue-value">{{ bounce_candidate_count or 0 }}</div>
+      <div class="queue-title">Ready to bounce</div>
+      <div class="queue-state">Status: {{ remediation_status }}</div>
+      <p>Only diagnostics-confirmed candidates appear here. Bounce remains guarded and requires confirmation.</p>
+      <div class="queue-actions">
+        <button class="secondary" onclick="selectApUplinkActionBounceCandidates()" {% if not bounce_candidate_count %}disabled{% endif %}>Select Queue</button>
+        <button class="danger" onclick="startApUplinkBounce()" {% if not bounce_candidate_count %}disabled{% endif %}>Bounce Selected</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="queue-status">
+    <span>Selected: <strong id="apUplinkSelectedCount">0</strong></span>
+    <button class="secondary mini-button" onclick="clearApUplinkSelection()">Clear Selection</button>
+    <span id="activeQueueLabel">Showing AP Suspected queue by default.</span>
+  </div>
+
+  <h3>Health Summary</h3>
+  <div class="metric-grid compact-health-grid">
     <div class="metric-card"><div class="metric-value">{{ summary.get('passed', 0) }}</div><div class="metric-label">Passed</div></div>
     <div class="metric-card attention"><div class="metric-value">{{ summary.get('ap_suspected', 0) }}</div><div class="metric-label">AP Suspected</div></div>
     <div class="metric-card critical"><div class="metric-value">{{ summary.get('below_1g', 0) }}</div><div class="metric-label">Below 1G</div></div>
@@ -66,37 +105,7 @@
     <div class="metric-card attention"><div class="metric-value">{{ summary.get('interactive_targets', 0) }}</div><div class="metric-label">Interactive Targets</div></div>
   </div>
 
-  <div class="workflow-strip">
-    <div class="workflow-step">1. Analyze</div>
-    <div class="workflow-arrow">→</div>
-    <div class="workflow-step">2. Run TDR</div>
-    <div class="workflow-arrow">→</div>
-    <div class="workflow-step">3. Bounce Candidates</div>
-  </div>
-
-  <div class="action-card-grid workflow-cards">
-    <button class="action-card attention" onclick="selectApUplinkActionApSuspected()">
-      <div class="action-card-value">{{ summary.get('ap_suspected', 0) }}</div>
-      <div class="action-card-title">AP Suspected</div>
-      <div class="action-card-desc">Select/filter targets for diagnostics and TDR.</div>
-      <div class="action-card-cta">Select AP Suspected</div>
-    </button>
-
-    <button class="action-card critical" onclick="selectApUplinkActionBounceCandidates()" {% if not bounce_candidate_count %}disabled{% endif %}>
-      <div class="action-card-value">{{ bounce_candidate_count or 0 }}</div>
-      <div class="action-card-title">Bounce Candidates</div>
-      <div class="action-card-desc">Diagnostics-confirmed candidates only.</div>
-      <div class="action-card-cta">{% if bounce_candidate_count %}Select Bounce Candidates{% else %}Waiting for diagnostics{% endif %}</div>
-    </button>
-  </div>
-
-  <div class="toolbar ap-uplink-actions">
-    <button class="warning" onclick="startApUplinkDiagnostics()">Run Diagnostics/TDR on Selected</button>
-    <button class="danger" onclick="startApUplinkBounce()" {% if not bounce_candidate_count %}disabled{% endif %}>Bounce Selected Candidates</button>
-    <span class="selected-badge">Selected: <strong id="apUplinkSelectedCount">0</strong></span>
-  </div>
-
-  <h3>AP Speed Findings</h3>
+  <h3>Current Queue</h3>
   <div class="table-wrap">
     <table id="deviceTable">
       <thead>

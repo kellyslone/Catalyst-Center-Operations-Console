@@ -345,10 +345,14 @@ function startApUplinkBounce(){
 function selectApUplinkActionApSuspected(){
   filterApUplinkBucket("AP Suspected");
   selectApUplinkApSuspected();
+  const label=document.getElementById("activeQueueLabel");
+  if(label) label.innerText="Showing Diagnostics Queue: AP Suspected.";
 }
 
 function selectApUplinkActionBounceCandidates(){
   selectApUplinkBounceCandidates();
+  const label=document.getElementById("activeQueueLabel");
+  if(label) label.innerText="Showing Remediation Queue: diagnostics-confirmed bounce candidates.";
 }
 
 function showExportBusy(label){

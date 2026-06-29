@@ -279,6 +279,14 @@ def ap_uplink_health():
     summary = build_summary(state.AP_UPLINK_ROWS, state.AP_UPLINK_FAILURES)
     interactive_rows = filter_interactive_targets(state.AP_UPLINK_ROWS)
 
+    diagnostics_run_count = len(state.AP_UPLINK_DIAGNOSTICS)
+    bounce_candidate_count = len([
+        row for row in state.AP_UPLINK_DIAGNOSTICS
+        if row.get("Bounce Candidate") == "Yes"
+    ])
+    diagnostics_status = "Complete" if diagnostics_run_count else "Not Run"
+    remediation_status = "Ready" if bounce_candidate_count else ("Waiting" if diagnostics_run_count else "Blocked")
+
     return render_template(
         "ap_uplink_health.html",
         project_name=APP_DISPLAY_NAME,
@@ -293,10 +301,10 @@ def ap_uplink_health():
         diagnostics=state.AP_UPLINK_DIAGNOSTICS,
         last_refresh=state.AP_UPLINK_LAST_REFRESH_TIME,
         last_export=state.AP_UPLINK_LAST_EXPORT_FILE,
-        bounce_candidate_count=len([
-            row for row in state.AP_UPLINK_DIAGNOSTICS
-            if row.get("Bounce Candidate") == "Yes"
-        ]),
+        bounce_candidate_count=bounce_candidate_count,
+        diagnostics_run_count=diagnostics_run_count,
+        diagnostics_status=diagnostics_status,
+        remediation_status=remediation_status,
     )
 
 
