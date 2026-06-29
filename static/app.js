@@ -200,17 +200,26 @@ function startApUplinkRefresh(){
   );
 }
 
-window.addEventListener("DOMContentLoaded",()=>{
+function initApUplinkHealthPage(){
   const apUplinkHost=document.querySelector("[data-ap-uplink-rows]");
   if(!apUplinkHost) return;
+
+  updateApUplinkSelectedCount();
 
   const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
   const lastRefresh=apUplinkHost.dataset.apUplinkLastRefresh || "";
 
   if(rows===0 && !lastRefresh){
     startApUplinkRefresh();
+    return;
   }
-});
+
+  if(rows > 0 && lastRefresh){
+    filterApUplinkBucket("AP Suspected");
+  }
+}
+
+window.addEventListener("DOMContentLoaded", initApUplinkHealthPage);
 
 function apUplinkSelectedTargets(){
   return Array.from(document.querySelectorAll('input[name="access_layer_target"]:checked')).map(cb=>cb.value);
@@ -274,28 +283,12 @@ function startApUplinkDiagnostics(){
   );
 }
 
-window.addEventListener("DOMContentLoaded",()=>{
-  updateApUplinkSelectedCount();
-});
-
 function filterApUplinkBucket(bucket){
   document.querySelectorAll("#deviceTable tbody tr").forEach(row=>{
     const rowBucket=row.dataset.bucket || "";
     row.style.display=(bucket==="ALL" || rowBucket===bucket) ? "" : "none";
   });
 }
-
-window.addEventListener("DOMContentLoaded",()=>{
-  const apUplinkHost=document.querySelector("[data-ap-uplink-rows]");
-  if(!apUplinkHost) return;
-
-  const rows=Number(apUplinkHost.dataset.apUplinkRows || "0");
-  const lastRefresh=apUplinkHost.dataset.apUplinkLastRefresh || "";
-
-  if(rows > 0 && lastRefresh){
-    filterApUplinkBucket("AP Suspected");
-  }
-});
 
 function diagnosticsBounceCandidateKeys(){
   const keys=[];
@@ -373,17 +366,3 @@ function showExportBusy(label){
   }
 }
 
-function showExportBusy(label){
-  const panel=document.getElementById("exportBusyPanel");
-  const text=document.getElementById("exportBusyText");
-  if(panel && text){
-    text.innerText=label || "Generating export...";
-    panel.style.display="block";
-    setTimeout(()=>{
-      text.innerText="Report download should be complete.";
-    }, 2500);
-    setTimeout(()=>{
-      panel.style.display="none";
-    }, 7000);
-  }
-}
