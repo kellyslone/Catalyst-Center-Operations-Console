@@ -1724,3 +1724,126 @@ tr:hover{background:rgba(0,172,62,.09)}
 .triage-panel .queue-status {
   margin-top: 12px;
 }
+
+.mission-hero {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: stretch;
+  border-radius: 22px;
+  padding: 22px;
+  background: linear-gradient(135deg, rgba(0,191,99,.18), rgba(0,0,0,.28));
+  border: 1px solid rgba(0,191,99,.28);
+  margin-bottom: 16px;
+}
+
+.mission-focus {
+  min-width: 240px;
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(0,0,0,.22);
+  border: 1px solid rgba(255,255,255,.12);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.mission-focus strong {
+  font-size: 22px;
+}
+
+.mission-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 16px 0 20px;
+}
+
+.mission-summary-card {
+  border-radius: 18px;
+  padding: 18px;
+  background: rgba(5,18,14,.9);
+  border: 1px solid rgba(255,255,255,.12);
+}
+
+.mission-summary-card.attention {
+  border-color: #ffd54a;
+}
+
+.mission-summary-card.critical {
+  border-color: #ff4444;
+}
+
+.mission-summary-card.done {
+  border-color: rgba(0,191,99,.5);
+}
+
+.mission-summary-value {
+  font-size: 42px;
+  font-weight: 950;
+  line-height: 1;
+}
+
+.mission-summary-label {
+  margin-top: 8px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: rgba(255,255,255,.78);
+}
+
+.mission-summary-meta {
+  margin-top: 8px;
+  font-size: 12px;
+  color: rgba(255,255,255,.62);
+}
+
+.mission-module {
+  min-height: 330px;
+}
+
+.activity-strip {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.activity-item {
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(0,0,0,.18);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: 150px 180px 1fr;
+  gap: 12px;
+}
+
+.activity-time {
+  color: rgba(255,255,255,.55);
+  font-size: 12px;
+}
+
+.activity-action {
+  font-weight: 900;
+}
+
+.activity-result {
+  color: rgba(255,255,255,.72);
+}
+
+@media (max-width: 760px) {
+  .mission-hero,
+  .activity-item {
+    display: block;
+  }
+
+  .mission-focus {
+    margin-top: 14px;
+  }
+}
+
+.mission-focus-copy {
+  margin: 8px 0 12px;
+  color: rgba(255,255,255,.72);
+  font-size: 14px;
+}

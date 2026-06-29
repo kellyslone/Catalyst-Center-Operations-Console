@@ -2,66 +2,142 @@
 {% block body %}
 <div class="container">
 
-  <div class="dashboard-hero compact-dashboard">
+  <div class="mission-hero">
     <div>
-      <div class="eyebrow">Operations Dashboard</div>
-      <div class="dashboard-title">Network Overview</div>
-      <p>Current cached results from CCOC modules. Open a module to analyze or take guarded action.</p>
+      <div class="eyebrow">Catalyst Center Operations Console</div>
+      <div class="dashboard-title">Operations Mission Board</div>
+      <p>
+        Current operational state from CCOC modules. Start with the item that needs attention,
+        then drill into the module for evidence and guarded actions.
+      </p>
+    </div>
+    <div class="mission-focus">
+      <div class="small">Current Focus</div>
+
+      {% if total %}
+        <strong>Device Availability</strong>
+        <div class="mission-focus-copy">{{ total }} device{% if total != 1 %}s{% endif %} require verification.</div>
+        <a class="button" href="{{ url_for('device_recovery') }}">Open Workbench</a>
+
+      {% elif ap_uplink_bounce_candidates %}
+        <strong>AP Uplink Health</strong>
+        <div class="mission-focus-copy">{{ ap_uplink_bounce_candidates }} remediation candidate{% if ap_uplink_bounce_candidates != 1 %}s{% endif %} ready.</div>
+        <a class="button" href="{{ url_for('ap_uplink_health') }}">Open Workbench</a>
+
+      {% elif ap_uplink_suspected %}
+        <strong>AP Uplink Health</strong>
+        <div class="mission-focus-copy">{{ ap_uplink_suspected }} AP{% if ap_uplink_suspected != 1 %}s{% endif %} awaiting diagnostics.</div>
+        <a class="button" href="{{ url_for('ap_uplink_health') }}">Open Workbench</a>
+
+      {% else %}
+        <strong>Network Healthy</strong>
+        <div class="mission-focus-copy">No operational work pending.</div>
+      {% endif %}
     </div>
   </div>
 
-  <div class="metric-grid">
-    <div class="metric-card critical">
-      <div class="metric-value">{{ total }}</div>
-      <div class="metric-label">Unavailable Devices</div>
+  <div class="operator-banner">
+    {% if operations_attention_total %}
+      <div class="operator-status attention">Next: {{ device_next_action if total else ap_uplink_next_action }}.</div>
+      <div class="operator-copy">
+        {{ total }} unavailable device{% if total != 1 %}s{% endif %}.
+        {{ ap_uplink_suspected or 0 }} AP{% if (ap_uplink_suspected or 0) != 1 %}s{% endif %} awaiting diagnostics.
+        {{ ap_uplink_bounce_candidates or 0 }} ready for guarded bounce.
+      </div>
+    {% else %}
+      <div class="operator-status done">Network operations queue is clear.</div>
+      <div class="operator-copy">No active Device Availability or AP Uplink Health work is currently pending.</div>
+    {% endif %}
+  </div>
+
+  <div class="mission-summary-grid">
+    <div class="mission-summary-card {% if total %}attention{% else %}done{% endif %}">
+      <div class="mission-summary-value">{{ total }}</div>
+      <div class="mission-summary-label">Unavailable Devices</div>
+      <div class="mission-summary-meta">Last refresh: {{ last_refresh or "Never" }}</div>
     </div>
-    <div class="metric-card attention">
-      <div class="metric-value">{{ ap_uplink_attention or 0 }}</div>
-      <div class="metric-label">AP Uplink Actions</div>
+
+    <div class="mission-summary-card {% if ap_uplink_suspected %}attention{% else %}done{% endif %}">
+      <div class="mission-summary-value">{{ ap_uplink_suspected or 0 }}</div>
+      <div class="mission-summary-label">Awaiting TDR</div>
+      <div class="mission-summary-meta">Last run: {{ ap_uplink_last_diagnostics or "Not run" }}</div>
     </div>
-    <div class="metric-card">
-      <div class="metric-value">{{ ap_uplink_total or 0 }}</div>
-      <div class="metric-label">APs Evaluated</div>
+
+    <div class="mission-summary-card {% if ap_uplink_bounce_candidates %}critical{% else %}done{% endif %}">
+      <div class="mission-summary-value">{{ ap_uplink_bounce_candidates or 0 }}</div>
+      <div class="mission-summary-label">Ready to Bounce</div>
+      <div class="mission-summary-meta">Last bounce: {{ ap_uplink_last_bounce or "Not run" }}</div>
     </div>
   </div>
 
-  <h3>Modules</h3>
+  <h3>Operational Modules</h3>
 
   <div class="console-module-grid">
-    <div class="console-module-card">
-      <div class="module-kicker">Availability</div>
+    <div class="console-module-card mission-module">
+      <div class="module-kicker">Triage Module</div>
       <div class="console-module-title">Device Availability</div>
       <div class="console-module-number">{{ total }}</div>
       <div class="console-module-label">Unavailable Devices</div>
-      <div class="console-module-meta">Last collection: {{ last_refresh or "Never" }}</div>
+
+      <div class="mini-metric-row">
+        <div class="mini-metric-card">
+          <div class="mini-metric-value">{{ state_counts.get("Bounce Recommended", 0) + state_counts.get("IEEE PD Bounce", 0) }}</div>
+          <div class="mini-metric-label">Bounce Paths</div>
+        </div>
+        <div class="mini-metric-card">
+          <div class="mini-metric-value">{{ state_counts.get("Find Port", 0) }}</div>
+          <div class="mini-metric-label">Find Port</div>
+        </div>
+      </div>
+
+      <div class="console-module-meta">Next: {{ device_next_action }}</div>
+      <div class="console-module-meta">Last action: {{ last_action or "None" }}</div>
+
       <div class="console-module-actions">
-        <a class="button" href="{{ url_for('device_recovery') }}">Open</a>
+        <a class="button" href="{{ url_for('device_recovery') }}">Open Workbench</a>
         <a class="button secondary" href="{{ url_for('device_recovery_help') }}">Help</a>
       </div>
     </div>
 
-    <div class="console-module-card">
-      <div class="module-kicker">Analyze • Diagnose • Recover</div>
+    <div class="console-module-card mission-module">
+      <div class="module-kicker">Workflow Module</div>
       <div class="console-module-title">AP Uplink Health</div>
       <div class="console-module-number">{{ ap_uplink_attention or 0 }}</div>
       <div class="console-module-label">Actionable Items</div>
+
       <div class="mini-metric-row">
         <div class="mini-metric-card">
           <div class="mini-metric-value">{{ ap_uplink_suspected or 0 }}</div>
-          <div class="mini-metric-label">AP Suspected</div>
+          <div class="mini-metric-label">Awaiting TDR</div>
         </div>
         <div class="mini-metric-card">
           <div class="mini-metric-value">{{ ap_uplink_bounce_candidates or 0 }}</div>
-          <div class="mini-metric-label">Bounce Candidates</div>
+          <div class="mini-metric-label">Ready Bounce</div>
         </div>
       </div>
+
+      <div class="console-module-meta">Next: {{ ap_uplink_next_action }}</div>
       <div class="console-module-meta">Last collection: {{ ap_uplink_last_refresh or "Never" }}</div>
+
       <div class="console-module-actions">
-        <a class="button" href="{{ url_for('ap_uplink_health') }}">Open</a>
+        <a class="button" href="{{ url_for('ap_uplink_health') }}">Open Workbench</a>
         <a class="button secondary" href="{{ url_for('ap_uplink_health_help') }}">Help</a>
       </div>
     </div>
   </div>
+
+  {% if activity %}
+  <h3>Recent Activity</h3>
+  <div class="activity-strip">
+    {% for item in activity[:5] %}
+      <div class="activity-item">
+        <div class="activity-time">{{ item.time }}</div>
+        <div class="activity-action">{{ item.action }}</div>
+        <div class="activity-result">{{ item.result }}</div>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
 
 </div>
 {% endblock %}

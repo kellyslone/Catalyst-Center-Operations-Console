@@ -235,21 +235,38 @@ def dashboard():
     ap_rows = getattr(state, "AP_UPLINK_ROWS", [])
     ap_summary = build_summary(ap_rows, getattr(state, "AP_UPLINK_FAILURES", [])) if ap_rows else {}
 
+    ap_bounce_candidates = len([
+        row for row in getattr(state, "AP_UPLINK_DIAGNOSTICS", [])
+        if row.get("Bounce Candidate") == "Yes"
+    ])
+    ap_suspected = ap_summary.get("ap_suspected", 0)
+    ap_attention = ap_suspected + ap_bounce_candidates
+
+    if ap_bounce_candidates:
+        ap_next_action = "Review remediation queue"
+    elif ap_suspected:
+        ap_next_action = "Run diagnostics/TDR"
+    elif ap_summary.get("total_aps", 0):
+        ap_next_action = "No AP uplink action pending"
+    else:
+        ap_next_action = "Run AP uplink assessment"
+
+    if context.get("total", 0):
+        device_next_action = "Verify unavailable device evidence"
+    else:
+        device_next_action = "Refresh availability assessment"
+
     context.update({
         "ap_uplink_total": ap_summary.get("total_aps", 0),
-        "ap_uplink_attention": (
-            ap_summary.get("ap_suspected", 0)
-            + len([
-                row for row in getattr(state, "AP_UPLINK_DIAGNOSTICS", [])
-                if row.get("Bounce Candidate") == "Yes"
-            ])
-        ),
-        "ap_uplink_suspected": ap_summary.get("ap_suspected", 0),
-        "ap_uplink_bounce_candidates": len([
-            row for row in getattr(state, "AP_UPLINK_DIAGNOSTICS", [])
-            if row.get("Bounce Candidate") == "Yes"
-        ]),
+        "ap_uplink_attention": ap_attention,
+        "ap_uplink_suspected": ap_suspected,
+        "ap_uplink_bounce_candidates": ap_bounce_candidates,
         "ap_uplink_last_refresh": getattr(state, "AP_UPLINK_LAST_REFRESH_TIME", None),
+        "ap_uplink_last_diagnostics": getattr(state, "AP_UPLINK_LAST_DIAGNOSTICS_TIME", None),
+        "ap_uplink_last_bounce": getattr(state, "AP_UPLINK_LAST_BOUNCE_TIME", None),
+        "ap_uplink_next_action": ap_next_action,
+        "device_next_action": device_next_action,
+        "operations_attention_total": context.get("total", 0) + ap_attention,
     })
 
     return render_template("index.html", **context)
@@ -380,8 +397,12 @@ def help_page():
 
 @app.route("/export")
 def export():
-    export_excel(state.DEVICE_ROWS)
-    return redirect(url_for("index"))
+    output_file = export_excel(state.DEVICE_ROWS)
+    return send_file(
+        output_file,
+        as_attachment=True,
+        download_name=output_file.name,
+    )
 
 
 @app.route("/start-refresh-job", methods=["POST"])
